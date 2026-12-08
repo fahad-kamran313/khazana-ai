@@ -67,8 +67,8 @@ def list_sites(
                 },
             )
 
-    query = query.gte("lon", west).lte("lon", east)
-    query = query.gte("lat", south).lte("lat", north)
+        query = query.gte("lon", west).lte("lon", east)
+        query = query.gte("lat", south).lte("lat", north)
     result = query.execute()
     sites = result.data
     for site in sites:
@@ -99,3 +99,34 @@ def get_site(site_id: str):
     site = result.data[0]
     site["analyses_available"] = site.pop("analyses")[0]["count"] > 0
     return site
+@app.get("/sites/{site_id}/analyses")
+def get_site_analyses(site_id: str):
+    result = (
+        supabase.table("mineral_sites")
+        .select(
+            "id,analyses(analysis_id:id,site_id,lat,lon,analysis_type,"
+            "radius_km,numbers,overlay_url,bounds,legend,explanation,created_at)"
+        )
+        .eq("id", site_id)
+        .limit(1)
+        .execute()
+    )
+
+    if not result.data:
+        return JSONResponse(
+            status_code=404,
+            content={"error": "Site not found", "code": "SITE_NOT_FOUND"},
+        )
+
+    analyses = result.data[0]["analyses"]
+    for analysis in analyses:
+        image_url = analysis.pop("overlay_url")
+        bounds = analysis.pop("bounds")
+        legend = analysis.pop("legend")
+        analysis["overlay"] = (
+            {"image_url": image_url, "bounds": bounds, "legend": legend}
+            if image_url else None
+        )
+        analysis["cached"] = True
+
+    return analyses
