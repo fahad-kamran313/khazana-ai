@@ -1,3 +1,4 @@
+from fastapi.middleware.cors import CORSMiddleware
 from typing import Literal
 from fastapi import FastAPI, Query
 from database import supabase
@@ -5,6 +6,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 app = FastAPI(title="Khazana AI")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 @app.exception_handler(RequestValidationError)
 async def handle_invalid_input(request, exc):
     issue = exc.errors()[0]
