@@ -31,4 +31,24 @@ def upload_report(client, pdf_folder, report):
         on_conflict="file_name,page,chunk_index",
     ).execute()
 
-    return len(rows)      
+    return len(rows)  
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Import geology reports")
+    parser.add_argument("manifest", help="Path to documents.csv")
+    parser.add_argument("pdf_folder", help="Folder containing the PDFs")
+    parser.add_argument("--upload", action="store_true")
+    args = parser.parse_args()
+
+    if args.upload:
+        from database import supabase
+
+    with open(args.manifest, encoding="utf-8-sig", newline="") as csv_file:
+        for report in csv.DictReader(csv_file):
+            if args.upload:
+                count = upload_report(supabase, args.pdf_folder, report)
+                print(f"Uploaded {count} passages: {report['file_name']}")
+            else:
+                count = sum(1 for _ in prepare_rows(args.pdf_folder, report))
+                print(f"Preview: {count} passages: {report['file_name']}")    
