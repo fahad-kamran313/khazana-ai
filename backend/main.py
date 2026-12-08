@@ -76,3 +76,26 @@ def list_sites(
         site["analyses_available"] = analysis_count > 0
 
     return sites
+@app.get("/sites/{site_id}")
+def get_site(site_id: str):
+    result = (
+        supabase.table("mineral_sites")
+        .select(
+            "id,name,commodity,commodity_group,deposit_type,status,"
+            "province,district,lat,lon,location_precision,tier,verified,"
+            "data_origin,summary,source_name,source_url,analyses(count)"
+        )
+        .eq("id", site_id)
+        .limit(1)
+        .execute()
+    )
+
+    if not result.data:
+        return JSONResponse(
+            status_code=404,
+            content={"error": "Site not found", "code": "SITE_NOT_FOUND"},
+        )
+
+    site = result.data[0]
+    site["analyses_available"] = site.pop("analyses")[0]["count"] > 0
+    return site
