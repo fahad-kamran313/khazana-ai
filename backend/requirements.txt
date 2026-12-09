@@ -1,3 +1,5 @@
 fastapi[standard]==0.165.2
 supabase==2.34.1
 pypdf==7.3.1
+earthengine-api==1.7.56
+pytest==9.2.0

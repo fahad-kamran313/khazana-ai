@@ -1,9 +1,15 @@
-from fastapi.middleware.cors import CORSMiddleware
+import os
 from typing import Literal
+
 from fastapi import FastAPI, Query
-from database import supabase
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, model_validator
+
+from analysis_service import run_site_terrain_analysis
+from database import settings, supabase
+from earth_engine import compute_terrain_analysis
 
 app = FastAPI(title="Khazana AI")
 app.add_middleware(
@@ -137,3 +143,81 @@ def get_site_analyses(site_id: str):
         analysis["cached"] = True
 
     return analyses
+
+
+class AnalysisRequest(BaseModel):
+    site_id: str | None = None
+    lat: float | None = None
+    lon: float | None = None
+    analysis_type: Literal[
+        "iron_oxide", "clay_alteration", "terrain", "ndvi", "regional_anomaly"
+    ]
+    radius_km: Literal[5, 10, 25] = 10
+
+    @model_validator(mode="after")
+    def validate_target(self):
+        has_site = self.site_id is not None
+        has_coords = self.lat is not None or self.lon is not None
+
+        if has_site and has_coords:
+            raise ValueError("Provide either site_id or lat/lon, not both")
+        if not has_site and not has_coords:
+            raise ValueError("Provide either site_id or both lat and lon")
+
+        if has_site:
+            cleaned = self.site_id.strip()
+            if not cleaned:
+                raise ValueError("site_id must not be empty")
+            self.site_id = cleaned
+        else:
+            if self.lat is None or self.lon is None:
+                raise ValueError("Both lat and lon are required when site_id is null")
+            if not (23 <= self.lat <= 38 and 60 <= self.lon <= 78):
+                raise ValueError(
+                    "Coordinates must be inside Pakistan bounds (lat 23..38, lon 60..78)"
+                )
+
+        return self
+
+
+@app.post("/analysis")
+def create_analysis(payload: AnalysisRequest):
+    if payload.analysis_type != "terrain":
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": (
+                    f"Analysis type '{payload.analysis_type}' is not implemented yet; "
+                    "only 'terrain' is available in this milestone."
+                ),
+                "code": "ANALYSIS_FAILED",
+            },
+        )
+
+    if payload.site_id is None:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": (
+                    "Unmapped lat/lon analysis is not implemented yet; "
+                    "provide a site_id in this milestone."
+                ),
+                "code": "ANALYSIS_FAILED",
+            },
+        )
+
+    overlay_bucket = (
+        settings.get("SUPABASE_OVERLAY_BUCKET")
+        or os.environ.get("SUPABASE_OVERLAY_BUCKET")
+        or None
+    )
+    status_code, body = run_site_terrain_analysis(
+        supabase,
+        site_id=payload.site_id,
+        radius_km=payload.radius_km,
+        compute_fn=compute_terrain_analysis,
+        overlay_bucket=overlay_bucket,
+    )
+    if status_code != 200:
+        return JSONResponse(status_code=status_code, content=body)
+    return body
