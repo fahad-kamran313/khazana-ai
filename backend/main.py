@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, model_validator
 
 from analysis_service import run_site_analysis
+from chat_service import run_chat
 from database import settings, supabase
 from earth_engine import (
     compute_clay_alteration_analysis,
@@ -16,6 +17,7 @@ from earth_engine import (
     compute_regional_anomaly_analysis,
     compute_terrain_analysis,
 )
+from llm_provider import LLMProviderError, get_llm_provider
 
 app = FastAPI(title="Khazana AI")
 app.add_middleware(
@@ -219,6 +221,71 @@ def create_analysis(payload: AnalysisRequest):
         radius_km=payload.radius_km,
         compute_fn=compute_map[payload.analysis_type],
         overlay_bucket=overlay_bucket,
+    )
+    if status_code != 200:
+        return JSONResponse(status_code=status_code, content=body)
+    return body
+
+
+class ChatRequest(BaseModel):
+    session_id: str
+    site_id: str | None = None
+    message: str
+
+    @model_validator(mode="after")
+    def validate_chat_input(self):
+        self.session_id = self.session_id.strip()
+        if not self.session_id:
+            raise ValueError("session_id must not be empty")
+        if len(self.session_id) > 128:
+            raise ValueError("session_id must be 128 characters or fewer")
+
+        if self.site_id is not None:
+            cleaned_site_id = self.site_id.strip()
+            if not cleaned_site_id:
+                raise ValueError("site_id must not be empty when provided")
+            self.site_id = cleaned_site_id
+
+        self.message = self.message.strip()
+        if not self.message:
+            raise ValueError("message must not be empty")
+        if len(self.message) > 2000:
+            raise ValueError("message must be 2000 characters or fewer")
+
+        return self
+
+
+@app.post("/chat")
+def post_chat(payload: ChatRequest):
+    compute_map = {
+        "terrain": compute_terrain_analysis,
+        "iron_oxide": compute_iron_oxide_analysis,
+        "clay_alteration": compute_clay_alteration_analysis,
+        "ndvi": compute_ndvi_analysis,
+        "regional_anomaly": compute_regional_anomaly_analysis,
+    }
+    overlay_bucket = (
+        settings.get("SUPABASE_OVERLAY_BUCKET")
+        or os.environ.get("SUPABASE_OVERLAY_BUCKET")
+        or None
+    )
+
+    try:
+        provider = get_llm_provider()
+    except LLMProviderError as exc:
+        return JSONResponse(
+            status_code=503,
+            content={"error": str(exc), "code": "LLM_UNAVAILABLE"},
+        )
+
+    status_code, body = run_chat(
+        supabase,
+        session_id=payload.session_id,
+        site_id=payload.site_id,
+        message=payload.message,
+        provider=provider,
+        overlay_bucket=overlay_bucket,
+        compute_map=compute_map,
     )
     if status_code != 200:
         return JSONResponse(status_code=status_code, content=body)

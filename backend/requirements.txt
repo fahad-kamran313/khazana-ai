@@ -3,3 +3,7 @@ supabase==2.34.1
 pypdf==7.3.1
 earthengine-api==1.7.56
 pytest==9.2.0
+anthropic==2.18.0
+google-genai==3.8.0
+
+
