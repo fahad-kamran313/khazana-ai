@@ -1,0 +1,210 @@
+import { useState, type FormEvent } from 'react';
+import { ExternalLink, Layers, Loader2, Send, Sparkles } from 'lucide-react';
+import type { AnalysisResult, Site } from '../../types/contract';
+import { sanitizeExternalUrl } from '../../lib/formatters';
+import { ApiClientError } from '../../services/apiClient';
+import { useAppStore, type ChatMessageEntry } from '../../store/useAppStore';
+import { ErrorBanner } from '../common/ErrorBanner';
+
+const EMPTY_MESSAGES: ChatMessageEntry[] = [];
+
+interface ChatTabProps {
+  site: Site | null;
+  isSending: boolean;
+  error: unknown;
+  onSendMessage: (message: string) => void;
+  onActivateOverlay: (analysis: AnalysisResult) => void;
+}
+
+const STARTER_PROMPTS = [
+  'Summarize verified geology',
+  'Explain clay alteration',
+  'Terrain & access limits',
+];
+
+export function ChatTab({
+  site,
+  isSending,
+  error,
+  onSendMessage,
+  onActivateOverlay,
+}: ChatTabProps) {
+  const [draft, setDraft] = useState('');
+  const threadKey = site?.id ?? '__global__';
+  const messages = useAppStore((s) => s.chatByKey[threadKey] ?? EMPTY_MESSAGES);
+
+  const errorObj = error instanceof ApiClientError ? error : null;
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = draft.trim();
+    if (!trimmed || isSending) return;
+    setDraft('');
+    onSendMessage(trimmed);
+  };
+
+  const handlePromptClick = (prompt: string) => {
+    if (isSending) return;
+    onSendMessage(prompt);
+  };
+
+  return (
+    <div className="flex h-full flex-col">
+      {/* Chat Header — NEVER hardcode a model name per Contract v4 */}
+      <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-2.5">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
+          <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+          <span>AI Geologist</span>
+        </div>
+        <span className="truncate text-[10px] text-slate-400">
+          {site ? `Scoped to ${site.name}` : 'No site selected'}
+        </span>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+        {messages.length === 0 ? (
+          <div className="rounded-lg border border-slate-800 bg-[#0f172a]/75 p-3.5 text-slate-300">
+            <p className="font-medium text-slate-100">
+              {site
+                ? `Ask about ${site.name}'s geological records or satellite screening.`
+                : 'Select a mineral site on the map or ask a general question.'}
+            </p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+              Answers are grounded in stored geological records and Earth Engine screening analyses
+              with clickable source citations.
+            </p>
+          </div>
+        ) : (
+          messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+            >
+              <div
+                className={`max-w-[92%] rounded-lg px-3 py-2.5 leading-relaxed ${
+                  msg.role === 'user'
+                    ? 'border border-slate-700 bg-slate-800 text-slate-100'
+                    : 'border border-slate-800 bg-[#0f172a] text-slate-200'
+                }`}
+              >
+                {msg.role === 'assistant' ? (
+                  <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold text-emerald-400">
+                    <span>AI Geologist</span>
+                    {/* Show model ONLY if returned by API, never hardcoded */}
+                    {msg.model ? (
+                      <span className="font-mono font-normal text-slate-400">{msg.model}</span>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className="whitespace-pre-line">{msg.content}</div>
+
+                {/* Clickable source citations */}
+                {msg.sources.length > 0 ? (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-slate-800 pt-2">
+                    {msg.sources.map((src, idx) => {
+                      const safeUrl = sanitizeExternalUrl(src.source_url);
+                      return safeUrl ? (
+                        <a
+                          key={`${src.source_name}-${idx}`}
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300 hover:bg-sky-500/20"
+                        >
+                          <span>{src.source_name}</span>
+                          <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                      ) : (
+                        <span
+                          key={`${src.source_name}-${idx}`}
+                          className="inline-flex items-center rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[10px] text-slate-300"
+                        >
+                          {src.source_name}
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {/* Returned map overlays */}
+                {msg.analyses.length > 0 ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {msg.analyses.map((analysis) => (
+                      <button
+                        key={analysis.analysis_id}
+                        type="button"
+                        onClick={() => onActivateOverlay(analysis)}
+                        className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                      >
+                        <Layers className="h-2.5 w-2.5" />
+                        Show {analysis.analysis_type.replace('_', ' ')} overlay
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ))
+        )}
+
+        {isSending ? (
+          <div className="flex items-center gap-2 text-slate-400">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+            <span>AI Geologist is reviewing site records...</span>
+          </div>
+        ) : null}
+
+        {error ? (
+          <ErrorBanner
+            compact
+            code={errorObj?.code ?? 'LLM_UNAVAILABLE'}
+            message={
+              errorObj?.message ??
+              'AI Geologist is temporarily unavailable. Site details, filters, and map overlays remain fully functional.'
+            }
+          />
+        ) : null}
+      </div>
+
+      {/* Starter chips + Composer */}
+      <div className="border-t border-slate-800/90 bg-[#0b1120] p-3">
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {STARTER_PROMPTS.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              disabled={isSending}
+              onClick={() => handlePromptClick(prompt)}
+              className="rounded-md border border-slate-700/80 bg-slate-800/70 px-2 py-1 text-[10px] font-medium text-slate-300 hover:border-slate-600 hover:bg-slate-700/80 disabled:opacity-50"
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={
+              site ? `Ask the AI Geologist about ${site.name}...` : 'Ask the AI Geologist...'
+            }
+            aria-label="Ask the AI Geologist"
+            className="h-9 flex-1 rounded-md border border-slate-700/80 bg-[#0f172a] px-3 text-xs text-slate-100 placeholder-slate-400 focus:border-sky-500/60 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!draft.trim() || isSending}
+            aria-label="Send message"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-sky-600 text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
