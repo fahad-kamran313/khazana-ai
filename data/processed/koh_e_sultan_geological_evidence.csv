@@ -1,0 +1,13 @@
+﻿site_id,source_id,pdf_page,printed_page,geological_feature,reported_finding,evidence_status,notes
+PK004,SRC012,10,5,Deposit type,The Koh-i-Sultan sulphur deposit is described as solfataric in origin.,Source-supported,USGS Nagell (1975).
+PK004,SRC012,10,5,Volcanic geological setting,Sulphur occurs in ash and tuff associated with the recently extinct Koh-i-Sultan volcano.,Source-supported,Deposit genesis described in the historical USGS report.
+PK004,SRC012,11,6,Deposit geometry,Approximately 40 lens-shaped sulphur impregnations and cavity fillings occur in tuff and ash.,Source-supported,Deposits are distributed across four areas.
+PK004,SRC012,11,6,Deposit localities,"The deposits are grouped into Batal, Miri, Nawar and Zonk areas on the southern slopes of the volcano.",Source-supported,The four areas cover approximately seven square miles.
+PK004,SRC012,11,6,Sulphur concentration,Sulphur impregnations in tuff are reported to contain up to 60 percent sulphur.,Source-supported,Historical report; not a modern assay.
+PK004,SRC012,11,6,Associated minerals,"Quartz, gypsum and alum are reported in association with the sulphur deposits.",Source-supported,Mineral associations reported by Nagell (1975).
+PK004,SRC012,11,6,Hydrogen sulphide occurrence,Hydrogen sulphide gas was reported emanating from some deposits.,Source-supported,Historical observation; not a current gas survey.
+PK004,SRC012,10,5,Deposit coordinates,The deposit locality is reported at latitude 29 degrees 07 minutes north and longitude 62 degrees 47 minutes east.,Source-supported,Historical locality coordinates; not a surveyed mine boundary.
+PK004,SRC012,11,6,Historical mining,"Mining operations at the Batal and Miri deposits ceased in 1945, following earlier operations during World War II.",Historical record,"Historical mining information, not current operating status."
+PK004,SRC012,11,6,Historical mined ore,"A total of 51,700 tons of high-grade ore and 14,000 tons of low-grade ore had reportedly been mined by 1945.",Historical estimate,Figures attributed to Gee (1946) in Nagell (1975).
+PK004,SRC012,11,6,Historical remaining reserves,"Historical remaining reserves were reported as 47,000 tons of high-grade ore and 38,000 tons of low-grade ore.",Historical estimate,Gee (1946) figures reproduced in Nagell (1975); not current reserves.
+PK004,SRC012,37,25,Historical exploration recommendation,The report recommended detailed geological and topographic mapping followed by drilling or pitting to investigate buried sulphur bodies.,Historical recommendation,Recommendation made in the 1975 report; implementation not established.

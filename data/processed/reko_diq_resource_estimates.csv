@@ -1,0 +1,10 @@
+﻿site_id,source_id,deposit_area,classification,commodity,tonnes_mt,grade,grade_unit,contained_metal,contained_unit,pdf_page,notes
+PK001,SRC011,Western Porphyries,Indicated Mineral Resource,Copper,3653,0.42,percent,15,million tonnes,184,100% project basis; resource inclusive of reserves
+PK001,SRC011,Western Porphyries,Inferred Mineral Resource,Copper,1276,0.3,percent,4.2,million tonnes,184,100% project basis; not included in reserves
+PK001,SRC011,Tanjeel,Indicated Mineral Resource,Copper,277,0.45,percent,1.3,million tonnes,184,100% project basis; resource inclusive of reserves
+PK001,SRC011,Tanjeel,Inferred Mineral Resource,Copper,102,0.3,percent,0.3,million tonnes,184,100% project basis; not included in reserves
+PK001,SRC011,Reko Diq Total,Indicated Mineral Resource,Copper,3930,0.43,percent,17,million tonnes,184,100% project basis; rounded table value
+PK001,SRC011,Reko Diq Total,Inferred Mineral Resource,Copper,1378,0.3,percent,4.5,million tonnes,184,100% project basis; not included in reserves
+PK001,SRC011,Reko Diq Total,Indicated Mineral Resource,Gold,3930,0.23,g/t,29.3,million troy ounces,183,Total stated in report narrative; table rounds contained gold to 29 Moz
+PK001,SRC011,Reko Diq Total,Inferred Mineral Resource,Gold,1378,0.2,g/t,7.8,million troy ounces,183,Total stated in report narrative
+PK001,SRC011,Reko Diq Total,Proven and Probable Mineral Reserve,Copper and Gold,3008,0.48% Cu; 0.26 g/t Au,mixed,14.6 Mt Cu; 25.6 Moz Au,contained metals,188,Reserve estimate effective 31 December 2024; excludes inferred resources

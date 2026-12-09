@@ -1,0 +1,7 @@
+﻿site_id,source_id,pdf_page,printed_page,geological_feature,reported_finding,evidence_status,limitations
+PK006,SRC010,153,142,Regional geological setting,Bela Ophiolitic Thrust Belt in Las Bela-Khuzdar region,Source-supported,Historical geological publication
+PK006,SRC010,153,142,Host formation,Lower Jurassic Shirinab Formation,Source-supported,Historical geological publication
+PK006,SRC010,153,142,Host member,Anjira Member,Source-supported,Historical geological publication
+PK006,SRC010,153,142,Deposit type,Sedimentary-exhalative (SEDEX),Source-supported,Historical geological publication
+PK006,SRC010,153,142,Mineral zonation,Lower Zn-Fe sulphide zone; middle high-grade Zn-Pb sulphide zone; upper Fe-sulphide zone,Source-supported,Historical geological interpretation
+PK006,SRC010,153,142,Barite occurrence,Separate barite body independent of sulphides,Source-supported,Historical geological publication

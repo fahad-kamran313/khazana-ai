@@ -1,0 +1,8 @@
+﻿site_id,source_id,pdf_page,printed_page,geological_feature,reported_finding,evidence_status,limitations
+PK007,SRC010,237,226,Primary mineral,Rock salt composed primarily of sodium chloride (NaCl),Source-supported,Historical geological publication
+PK007,SRC010,237,226,Mineralogy,Halite is the pure crystalline form of sodium chloride,Source-supported,General mineralogical description
+PK007,SRC010,237,226,Regional geological formation,Thick sedimentary salt beds occur in the Precambrian Salt Range Formation,Source-supported,Regional geological description
+PK007,SRC010,238,227,Potash-bearing member,Billianwala Salt Member contains potassium salts within rock salt and salt marl,Source-supported,Historical geological publication
+PK007,SRC010,238,227,Potash mineralogy,Sylvite kainite langbeinite kieserite polyhalite mirabilite and glauberite are reported,Source-supported,Reported mineral assemblage
+PK007,SRC010,238,227,Potash occurrence,Potash occurs in layers and lenses up to 4 metres thick and 240-400 metres wide,Source-supported,Historical reported dimensions
+PK007,SRC010,238,227,Historical potash estimate,Khewra potash reserves estimated at 124350 tonnes,Historical estimate,Not a current reserve assessment

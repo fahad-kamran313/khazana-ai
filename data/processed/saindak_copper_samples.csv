@@ -1,0 +1,10 @@
+sample_id,copper_percent,sample_type,location_description,location_confidence,source_year,notes
+R-110,0.50,Surface,Quartz diorite body,Not specified,1972,Historical USGS sample
+R-148,0.01,Surface,Quartz diorite body,Not specified,1972,Historical USGS sample
+R-150,0.03,Surface,Quartz diorite body,Not specified,1972,Historical USGS sample
+R-149,0.01,Surface,Quartz diorite body,Not specified,1972,Historical USGS sample
+R-129,0.50,Surface,Quartz diorite body,Not specified,1972,Historical USGS sample
+R-96,0.80,Surface,Quartz diorite body,Not specified,1972,Historical USGS sample
+R-152,0.03,Surface,Quartz diorite body,Not specified,1972,Historical USGS sample
+UNKNOWN_A,0.26,Surface,Approximately 500 feet southeast of R-149,Approximate,1972,Exact sample-location association uncertain
+UNKNOWN_B,1.49,Surface,Approximately 200 feet northwest of R-96,Approximate,1972,Exact sample-location association uncertain

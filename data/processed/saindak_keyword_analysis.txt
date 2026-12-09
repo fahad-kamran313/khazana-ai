@@ -1,0 +1,12 @@
+copper: 62
+gold: 1
+porphyry: 19
+mineralization: 20
+ore body: 1
+magnetite: 2
+chalcopyrite: 7
+geology: 32
+alteration: 8
+quartz: 43
+intrusive: 13
+fault: 54

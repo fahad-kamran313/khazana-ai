@@ -1,0 +1,8 @@
+﻿site_id,source_id,source_section,geological_feature,reported_finding,evidence_scope,evidence_status,notes
+PK009,SRC016,Thar Coalfield overview,Host formation,Coal resources occur within clastic sediments of the Paleocene Bara Formation,Coalfield-wide,Source-supported,Regional geology; not independently specific to Block II
+PK009,SRC016,Thar Coalfield overview,Coal seams,Coal seam count varies between drill holes with up to 20 seams logged in some holes,Coalfield-wide,Source-supported,Regional drilling information
+PK009,SRC016,Thar Coalfield overview,Coal seam thickness,Reported seam thickness ranges from 0.21 to 22.81 metres,Coalfield-wide,Source-supported,Regional range; not a Block II-specific measurement
+PK009,SRC016,Thar Coalfield overview,Overburden,Dune sand alluvium and sedimentary rocks occur above the coal-bearing sequence,Coalfield-wide,Source-supported,Regional geological description
+PK009,SRC016,Thar Coalfield overview,Coal rank,Coal rank reported as Lignite B to Lignite A,Coalfield-wide,Source-supported,Regional coalfield classification
+PK009,SRC017,Integrated Geodatabase Block II,Block identification,Block II is identified as Singharo Bhitro with an area of approximately 55 square kilometres,Block II,Source-supported,Official TCEB spatial reference
+PK009,SRC017,Integrated Geodatabase Block II,Coordinate range,Latitude 24 degrees 44 minutes to 24 degrees 51 minutes north and longitude 70 degrees 15 minutes to 70 degrees 25 minutes east,Block II,Source-supported,Published block range; not a surveyed mine boundary

@@ -1,0 +1,2 @@
+﻿anomaly_id,latitude,longitude,affected_dep_ids,affected_site_names,issue,action_required,status
+ANOM001,29.96588,69.38662,"10068673;10110368;10090244","Bauxite - Pakistan; Bauxite - Pakistan; Cape Gadani","Three records share identical coordinates despite different site names and commodities","Review original USGS reports and independently verify each locality before acceptance","Pending verification"

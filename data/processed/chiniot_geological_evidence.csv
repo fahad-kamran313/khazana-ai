@@ -1,0 +1,9 @@
+﻿site_id,source_id,pdf_page,printed_page,geological_feature,reported_finding,evidence_status,notes
+PK008,SRC015,2,1,Deposit classification,Iron Oxide Copper Gold (IOCG) type deposit,Source-supported,Classification reported in official PMC brochure
+PK008,SRC015,2,1,Reported ore composition,Magnetite approximately 80 percent and hematite approximately 20 percent,Project-reported,Reported by PMC; not an independently verified mineralogical analysis
+PK008,SRC015,6,5,Indicated resource,128 million tonnes at 28.8 percent TFe using a 20 percent cutoff grade,Project-reported resource estimate,Not a reserve estimate; brochure publication date not stated
+PK008,SRC015,6,5,Inferred resource,139 million tonnes at 24.9 percent TFe using a 20 percent cutoff grade,Project-reported resource estimate,Not a reserve estimate; brochure publication date not stated
+PK008,SRC015,6,5,Cumulative iron resource,267 million tonnes combining indicated and inferred categories,Project-reported resource estimate,Historical project brochure figure; not current reserve verification
+PK008,SRC015,6,5,Exploration drilling,87 boreholes and 73142 metres of drilling reported,Project-reported exploration data,Reported in official PMC brochure
+PK008,SRC015,4,3,Project location,Iron ore resource located at southern edge of Chiniot town approximately 35 kilometres north of Faisalabad,Source-supported,Project location description from PMC brochure
+PK008,SRC015,4,3,Project coordinates,UTM coordinates reported as 309129 E and 3510426 N,Source-supported,Coordinate reference system not specified in the brochure; do not convert without confirmation
