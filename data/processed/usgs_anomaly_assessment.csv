@@ -1,0 +1,4 @@
+﻿DEP_ID,SITE_NAME,COMMODITY,COORDINATE_ASSESSMENT,EVIDENCE,DECISION
+10068673,Bauxite - Pakistan,Aluminium,"Conflicting regional locations","USGS comment lists Campbellpur and Ziarat coordinates that do not match the stored point","Hold for verification"
+10110368,Bauxite - Pakistan,Aluminium,"Unverified locality","USGS reference PK-11 identifies two bauxite patches; original locality and sketch maps require examination","Hold for verification"
+10090244,Cape Gadani,Manganese,"Strong geographical mismatch","USGS coordinate differs substantially from independently documented Cape Gadani location","Hold for verification"

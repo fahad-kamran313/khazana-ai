@@ -1,0 +1,214 @@
+USGS COORDINATE ANOMALY INVESTIGATION
+=====================================
+
+ANOMALY ID: ANOM001
+
+SHARED COORDINATES:
+Latitude: 29.96588
+Longitude: 69.38662
+
+RECORD 1: 10068673
+Name: Bauxite - Pakistan
+
+Finding:
+Original USGS comment lists Campbellpur and
+Ziarat as separate bauxite regions.
+
+Campbellpur: 33°50'N, 72°10'E
+Ziarat: 30°15'N, 67°00'E
+
+Neither matches the stored MRDS point.
+
+Decision: Hold for locality verification.
+
+
+RECORD 2: 10110368
+Name: Bauxite - Pakistan
+
+Finding:
+Original USGS comment mentions two bauxite
+patches at GIAIN.
+
+Geological literature identifies Giain among
+lateritic and bauxitic localities in the
+Muzaffarabad-Kotli region.
+
+Exact locality match remains unconfirmed.
+
+Decision: Hold for original report verification.
+
+
+RECORD 3: 10090244
+Name: Cape Gadani
+Commodity: Manganese
+
+Finding:
+Original USGS record describes manganese
+coatings in fractures associated with basalt
+and chert.
+
+Cited reference:
+Reconnaissance Geology of Part of West Pakistan,
+1960, pages 458-462.
+
+Full reference text not yet obtained.
+
+Decision: Hold for locality verification.
+
+
+OVERALL CONCLUSION:
+Three records share one approximate coordinate.
+The original records contain conflicting or
+insufficient locality information.
+
+No coordinates have been corrected.
+Original USGS records remain preserved.
+
+STATUS: Investigation ongoing.
+NEW RESEARCH FINDING — GIAIN
+
+DEP_ID: 10110368
+
+Research reference:
+Malkani et al. — Iron, Laterite, Bauxite
+and Ochre Deposits of Pakistan.
+
+Finding:
+Giain is mentioned among localities in the
+Kotli region associated with lateritic and
+bauxitic deposits.
+
+Geographical reference:
+Giain, Kotli District, Azad Kashmir.
+Approximate locality coordinates:
+33.38228 N, 74.08615 E.
+
+Evidence limitation:
+These coordinates identify the locality,
+not the specific bauxite patches.
+
+Assessment:
+Plausible locality match, not confirmed.
+
+Decision:
+Retain original USGS coordinates separately.
+Do not replace them with locality coordinates.
+
+
+========================================
+XML COMPARISON — ANOM001
+========================================
+
+All three records contain identical
+coordinate information.
+
+NAD27:
+Latitude: 29.96702
+Longitude: 69.38596
+
+WGS84:
+Latitude: 29.96588
+Longitude: 69.38662
+
+Point reference: Approximate
+
+COORDINATE PROVENANCE:
+
+All three XML records show:
+Coordinate inserted: 29-OCT-2002 09:03:56
+Inserted by: MRDS migration
+
+Coordinate updates:
+10068673: 14-MAY-2010
+10110368: 15-MAY-2010
+10090244: 15-MAY-2010
+
+INTERPRETATION:
+
+The identical NAD27 and WGS84 coordinates
+indicate that this is not simply a WGS84
+conversion problem.
+
+The identical insertion timestamps suggest
+a shared coordinate-data history.
+
+The original reason for assigning the shared
+coordinates remains unknown.
+
+GEOLOGICAL DISTINCTIONS:
+
+10068673:
+Bauxite; Campbellpur and Ziarat references.
+
+10110368:
+Bauxite; GIAIN; two patches estimated at
+5,000 tons; limestone host.
+
+10090244:
+Manganese occurrence; basalt and chert;
+coatings in fractures.
+
+FINAL XML ASSESSMENT:
+
+Three distinct USGS deposit IDs.
+Three geological records.
+One identical approximate coordinate.
+One shared coordinate insertion timestamp.
+
+No corrected coordinates established.
+
+STATUS: Pending source verification.
+
+
+========================================
+SOURCE LEAD — ANOM001 / RECORD 10110368
+========================================
+
+Author: S. Anthony Stanin
+Title: Laterite and Other Aluminous Deposits in Pakistan
+USGS publication: Open-File Report 75-164
+Year: 1975
+Official catalogue:
+https://pubs.usgs.gov/publication/ofr75164
+
+MRDS bibliography separately identifies:
+Technical Letter Pakistan Investigations, PK-11,
+page 13, including sketch maps.
+
+RELATIONSHIP BETWEEN REFERENCES:
+Not yet established whether PK-11 and OFR 75-164
+are identical versions or related publications.
+
+RESEARCH OBJECTIVE:
+Locate the original GIAIN reference and sketch maps.
+Determine whether they identify the locality of the
+two reported bauxite patches.
+
+STATUS: Bibliographic lead identified;
+original locality evidence still pending.
+
+
+========================================
+BIBLIOGRAPHIC DISCREPANCY — ANOM001
+========================================
+
+USGS Open-File Report 75-164:
+Laterite and Other Aluminous Deposits in Pakistan
+Author: S. Anthony Stanin
+Year: 1975
+
+USGS bibliographic supplement identifies:
+Project reference: IR-PK-4
+
+MRDS bibliography identifies:
+Technical Letter Pakistan Investigations: PK-11
+
+ASSESSMENT:
+The two reference identifiers differ.
+Their relationship has not been established.
+
+Do not assume that OFR 75-164 is the same
+document as Technical Letter PK-11.
+
+Further bibliographic verification required.
+
