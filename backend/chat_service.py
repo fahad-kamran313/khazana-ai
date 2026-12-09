@@ -202,6 +202,7 @@ def run_chat(
             {
                 "role": "assistant_tool_calls",
                 "text": response.text,
+                "raw_content": response.raw_content,
                 "tool_calls": [
                     {"id": tc.id, "name": tc.name, "arguments": tc.arguments}
                     for tc in response.tool_calls
