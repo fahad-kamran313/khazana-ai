@@ -1,0 +1,46 @@
+﻿MUSLIM BAGH CHROMITE — COORDINATE VALIDATION REPORT
+
+Project: Khazana AI
+Primary source: Kakar et al. (2013)
+Source ID: SRC006
+
+BOUNDARY REFERENCE
+File: data/raw/pakistan/pakistan_adm0.geojson
+CRS: EPSG:4326
+Boundary type: geoBoundaries reference polygon
+
+VALIDATION RESULTS
+
+MB001 — Sola
+Latitude: 30.734367
+Longitude: 67.812117
+Coordinate conversion: PASS
+Pakistan boundary: PASS
+
+MB002 — South of Nisai
+Latitude: 30.749233
+Longitude: 68.078650
+Coordinate conversion: PASS
+Pakistan boundary: PASS
+
+MB003 — Bunglay and Kharara Teza
+Latitude: 30.725867
+Longitude: 68.016300
+Coordinate conversion: PASS
+Pakistan boundary: PASS
+
+SUMMARY
+Total localities: 3
+Coordinate conversions passed: 3
+Points inside reference boundary: 3
+Points outside reference boundary: 0
+
+LIMITATIONS
+1. Original coordinate datum is not specified in the paper.
+2. Boundary inclusion does not establish field-position accuracy.
+3. Coordinates represent published field-photo references, not surveyed deposit boundaries.
+4. MB003 is a geological field locality, not a confirmed chromite mine coordinate.
+
+FINAL STATUS
+Geographic inclusion validated against the Pakistan reference polygon.
+Independent positional verification remains pending.
