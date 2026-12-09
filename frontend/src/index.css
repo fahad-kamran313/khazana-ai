@@ -65,12 +65,53 @@ input[type='checkbox'].khazana-checkbox:checked::after {
 
 /* MapLibre popup & attribution polish */
 .maplibregl-ctrl-attrib {
-  background: rgba(11, 17, 32, 0.78) !important;
+  background: rgba(11, 17, 27, 0.78) !important;
   color: #94a3b8 !important;
   font-size: 10px !important;
 }
 .maplibregl-ctrl-attrib a {
   color: #cbd5e1 !important;
+}
+
+.khazana-belt-pill {
+  background: rgba(11, 17, 27, 0.9);
+  color: #e2e8f0;
+  border: 1px solid color-mix(in srgb, var(--belt-accent, #38bdf8) 55%, #1e293b);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.16s ease, opacity 0.22s ease, background-color 0.16s ease;
+}
+.khazana-belt-pill:hover {
+  background: rgba(18, 28, 45, 0.98);
+  transform: translateY(-2px);
+}
+
+.khazana-map-popup .maplibregl-popup-content {
+  background: rgba(11, 17, 27, 0.95);
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: #e2e8f0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+.khazana-map-popup .maplibregl-popup-tip {
+  border-top-color: rgba(11, 17, 27, 0.95);
+}
+.khazana-tooltip-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+.khazana-tooltip-meta {
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 2px;
 }
 
 /* Single-page printable Brief export */

@@ -20,8 +20,8 @@ import { parseOfflineAnalysesManifest } from '../api/offlineManifest';
 describe('Contract v4 zod schemas & normalizer with real data/processed/ sites', () => {
   it('parses synced curated sites from mineral_sites_import_preview.json and safely skips null-coordinate rows', () => {
     const result = parseSitesSafely(demoSites);
-    // 10 curated sites total in mineral_sites_import_preview.json: 8 with valid lat/lon, 2 (PK003, PK005) with null lat/lon
-    expect(result.items).toHaveLength(8);
+    // 59 total rows (10 curated + 3 Muslim Bagh localities + 46 USGS MRDS): 57 mapped, 2 (PK003, PK005) null lat/lon skipped safely
+    expect(result.items).toHaveLength(57);
     expect(result.skippedCount).toBe(2);
 
     const rekoDiq = result.items.find((s) => s.id === 'PK001');

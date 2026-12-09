@@ -581,5 +581,191 @@
       "cached": true,
       "created_at": "2026-12-09T15:30:00Z"
     }
+  },
+  "MB001": {
+    "iron_oxide": {
+      "analysis_id": "MB001-iron-10",
+      "site_id": "MB001",
+      "lat": 30.734367,
+      "lon": 67.812117,
+      "analysis_type": "iron_oxide",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.31,
+        "max": 1.66,
+        "regional_percentile": 84
+      },
+      "overlay": {
+        "image_url": "overlays/iron_oxide.png",
+        "bounds": {
+          "south": 30.6444,
+          "west": 67.7071,
+          "north": 30.8244,
+          "east": 67.9171
+        },
+        "legend": {
+          "label": "Iron-Oxide Index (Gossan)",
+          "min": 0.4,
+          "max": 1.8
+        }
+      },
+      "explanation": "Offline preview for Muslim Bagh — Sola (replace with backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T17:20:00Z"
+    },
+    "terrain": {
+      "analysis_id": "MB001-terrain-10",
+      "site_id": "MB001",
+      "lat": 30.734367,
+      "lon": 67.812117,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 1920,
+        "elevation_max_m": 2540,
+        "slope_mean_deg": 18.4
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 30.6444,
+          "west": 67.7071,
+          "north": 30.8244,
+          "east": 67.9171
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 1500,
+          "max": 2600
+        }
+      },
+      "explanation": "Offline terrain preview across the Muslim Bagh ophiolite massifs.",
+      "cached": true,
+      "created_at": "2026-12-09T17:20:00Z"
+    }
+  },
+  "MB002": {
+    "iron_oxide": {
+      "analysis_id": "MB002-iron-10",
+      "site_id": "MB002",
+      "lat": 30.749233,
+      "lon": 68.07865,
+      "analysis_type": "iron_oxide",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.31,
+        "max": 1.66,
+        "regional_percentile": 84
+      },
+      "overlay": {
+        "image_url": "overlays/iron_oxide.png",
+        "bounds": {
+          "south": 30.6592,
+          "west": 67.9736,
+          "north": 30.8392,
+          "east": 68.1837
+        },
+        "legend": {
+          "label": "Iron-Oxide Index (Gossan)",
+          "min": 0.4,
+          "max": 1.8
+        }
+      },
+      "explanation": "Offline preview for Muslim Bagh — South of Nisai (replace with backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T17:20:00Z"
+    },
+    "terrain": {
+      "analysis_id": "MB002-terrain-10",
+      "site_id": "MB002",
+      "lat": 30.749233,
+      "lon": 68.07865,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 1920,
+        "elevation_max_m": 2540,
+        "slope_mean_deg": 18.4
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 30.6592,
+          "west": 67.9736,
+          "north": 30.8392,
+          "east": 68.1837
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 1500,
+          "max": 2600
+        }
+      },
+      "explanation": "Offline terrain preview across the Muslim Bagh ophiolite massifs.",
+      "cached": true,
+      "created_at": "2026-12-09T17:20:00Z"
+    }
+  },
+  "MB003": {
+    "iron_oxide": {
+      "analysis_id": "MB003-iron-10",
+      "site_id": "MB003",
+      "lat": 30.725867,
+      "lon": 68.0163,
+      "analysis_type": "iron_oxide",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.31,
+        "max": 1.66,
+        "regional_percentile": 84
+      },
+      "overlay": {
+        "image_url": "overlays/iron_oxide.png",
+        "bounds": {
+          "south": 30.6359,
+          "west": 67.9113,
+          "north": 30.8159,
+          "east": 68.1213
+        },
+        "legend": {
+          "label": "Iron-Oxide Index (Gossan)",
+          "min": 0.4,
+          "max": 1.8
+        }
+      },
+      "explanation": "Offline preview for Muslim Bagh — Bunglay and Kharara Teza (replace with backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T17:20:00Z"
+    },
+    "terrain": {
+      "analysis_id": "MB003-terrain-10",
+      "site_id": "MB003",
+      "lat": 30.725867,
+      "lon": 68.0163,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 1920,
+        "elevation_max_m": 2540,
+        "slope_mean_deg": 18.4
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 30.6359,
+          "west": 67.9113,
+          "north": 30.8159,
+          "east": 68.1213
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 1500,
+          "max": 2600
+        }
+      },
+      "explanation": "Offline terrain preview across the Muslim Bagh ophiolite massifs.",
+      "cached": true,
+      "created_at": "2026-12-09T17:20:00Z"
+    }
   }
 }

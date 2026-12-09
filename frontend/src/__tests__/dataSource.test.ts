@@ -74,7 +74,7 @@ describe('DataSource adapter error mapping & mode switching', () => {
     });
 
     const { sites } = await bundle.getSites();
-    expect(sites).toHaveLength(8);
+    expect(sites).toHaveLength(57);
 
     const analysis = await bundle.runAnalysis({
       site_id: 'PK001',

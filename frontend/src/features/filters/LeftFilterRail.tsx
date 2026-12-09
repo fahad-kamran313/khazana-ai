@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Filter, Layers, RotateCcw } from 'lucide-react';
+import { Eye, EyeOff, RotateCcw } from 'lucide-react';
 import {
   ALLOWED_ANALYSIS_TYPES,
   ALLOWED_COMMODITY_GROUPS,
@@ -15,6 +15,15 @@ interface LeftFilterRailProps {
   filteredSites: Site[];
   onSelectAnalysisLayer: (type: AnalysisType) => void;
 }
+
+const PROVINCE_SHORT_LABELS: Record<string, string> = {
+  Balochistan: 'Balochistan',
+  Punjab: 'Punjab',
+  Sindh: 'Sindh',
+  'Khyber Pakhtunkhwa': 'KP',
+  'Gilgit-Baltistan': 'Gilgit-Baltistan',
+  'Azad Kashmir': 'Azad Kashmir',
+};
 
 export function LeftFilterRail({
   allSites,
@@ -47,12 +56,10 @@ export function LeftFilterRail({
     selectedTiers.length > 0 ||
     searchQuery.trim().length > 0;
 
-  // Include all 4 canonical groups + any unknown group encountered in live data
   const discoveredGroups = Array.from(
     new Set([...ALLOWED_COMMODITY_GROUPS, ...allSites.map((s) => s.commodity_group)]),
   );
 
-  // Commodities present in the dataset, filtered by active commodity groups if any
   const visibleCommodities = Array.from(
     new Set(
       allSites
@@ -71,26 +78,33 @@ export function LeftFilterRail({
   const countByProvince = (province: string) =>
     allSites.filter((s) => s.province === province).length;
 
-  const countByTier = (tier: 1 | 2 | 3) => allSites.filter((s) => s.tier === tier).length;
+  const isCuratedOnly =
+    selectedTiers.length === 2 && selectedTiers.includes(1) && selectedTiers.includes(2);
+
+  const handleToggleCuratedOnly = () => {
+    if (isCuratedOnly) {
+      toggleTier(1);
+      toggleTier(2);
+    } else {
+      if (!selectedTiers.includes(1)) toggleTier(1);
+      if (!selectedTiers.includes(2)) toggleTier(2);
+      if (selectedTiers.includes(3)) toggleTier(3);
+    }
+  };
 
   return (
     <aside
-      aria-label="Filters and Exploration Layers"
-      className="no-print flex h-full w-[268px] shrink-0 flex-col border-r border-slate-800/90 bg-[#0b1120] text-slate-200"
+      aria-label="Explore and Filter"
+      className="no-print flex h-full w-[264px] shrink-0 flex-col border-r border-slate-800/90 bg-[#0b111b] text-slate-200"
     >
       {/* Rail Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Filter className="h-3.5 w-3.5 text-emerald-400" />
-          <h2 className="text-xs font-semibold tracking-wide text-slate-100">
-            Filters &amp; Exploration Layers
-          </h2>
-        </div>
+      <div className="flex items-center justify-between border-b border-slate-800/80 px-3.5 py-2.5">
+        <h2 className="text-xs font-semibold tracking-wide text-slate-100">Explore &amp; Filter</h2>
         {hasActiveFilters ? (
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-emerald-400 hover:bg-emerald-500/10"
+            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-sky-400 hover:bg-sky-500/10"
           >
             <RotateCcw className="h-2.5 w-2.5" />
             Reset
@@ -100,24 +114,24 @@ export function LeftFilterRail({
             data-testid="filter-match-count"
             className="font-mono text-[10px] text-slate-400 tabular-nums"
           >
-            {filteredSites.length} shown
+            {filteredSites.length} sites
           </span>
         )}
       </div>
 
-      {/* Scrollable Rail Body */}
-      <div className="flex-1 space-y-3.5 overflow-y-auto px-3.5 py-2.5">
+      {/* Scrollable Body */}
+      <div className="flex-1 space-y-3.5 overflow-y-auto px-3.5 py-3">
         {/* Commodity Group */}
         <section className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               Commodity Group
             </h3>
             <span className="font-mono text-[10px] text-slate-500 tabular-nums">
               {filteredSites.length}/{allSites.length}
             </span>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {discoveredGroups.map((group) => {
               const style = getCommodityGroupStyle(group);
               const checked = selectedCommodityGroups.includes(group);
@@ -125,7 +139,7 @@ export function LeftFilterRail({
               return (
                 <label
                   key={group}
-                  className="flex cursor-pointer items-center justify-between rounded px-1.5 py-1 text-xs hover:bg-slate-800/60"
+                  className="flex cursor-pointer items-center justify-between rounded px-1.5 py-0.5 text-xs hover:bg-slate-800/50"
                 >
                   <span className="flex items-center gap-2">
                     <input
@@ -135,7 +149,7 @@ export function LeftFilterRail({
                       className="khazana-checkbox"
                     />
                     <span
-                      className="h-2.5 w-2.5 rounded-full"
+                      className="h-2 w-2 rounded-full"
                       style={{ backgroundColor: style.color }}
                     />
                     <span className="text-slate-200">{style.label}</span>
@@ -147,9 +161,48 @@ export function LeftFilterRail({
           </div>
         </section>
 
+        {/* Province Pills (compact grid matching reference layout) */}
+        <section className="space-y-1.5 border-t border-slate-800/70 pt-3">
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Province
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedProvince(null)}
+              className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                selectedProvince === null
+                  ? 'border-sky-500/60 bg-sky-500/15 font-medium text-sky-200'
+                  : 'border-slate-700/80 bg-[#101826] text-slate-300 hover:border-slate-600'
+              }`}
+            >
+              All ({allSites.length})
+            </button>
+            {ALLOWED_PROVINCES.map((province) => {
+              const active = selectedProvince === province;
+              const count = countByProvince(province);
+              return (
+                <button
+                  key={province}
+                  type="button"
+                  onClick={() => setSelectedProvince(active ? null : province)}
+                  className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                    active
+                      ? 'border-sky-500/60 bg-sky-500/15 font-medium text-sky-200'
+                      : 'border-slate-700/80 bg-[#101826] text-slate-300 hover:border-slate-600'
+                  }`}
+                >
+                  {PROVINCE_SHORT_LABELS[province] ?? province}{' '}
+                  <span className="font-mono text-[10px] opacity-75 tabular-nums">({count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Commodity */}
-        <section className="space-y-1.5 border-t border-slate-800/70 pt-2.5">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <section className="space-y-1.5 border-t border-slate-800/70 pt-3">
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Commodity
           </h3>
           <div className="max-h-24 space-y-0.5 overflow-y-auto pr-1">
@@ -158,7 +211,7 @@ export function LeftFilterRail({
               return (
                 <label
                   key={commodity}
-                  className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-0.5 text-xs hover:bg-slate-800/60"
+                  className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-0.5 text-xs hover:bg-slate-800/50"
                 >
                   <input
                     type="checkbox"
@@ -173,54 +226,11 @@ export function LeftFilterRail({
           </div>
         </section>
 
-        {/* Province */}
-        <section className="space-y-1.5 border-t border-slate-800/70 pt-2.5">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Province / Region
-          </h3>
-          <div className="space-y-0.5">
-            <button
-              type="button"
-              onClick={() => setSelectedProvince(null)}
-              className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs transition-colors ${
-                selectedProvince === null
-                  ? 'border border-emerald-500/40 bg-emerald-500/15 font-medium text-emerald-200'
-                  : 'text-slate-300 hover:bg-slate-800/60'
-              }`}
-            >
-              <span>All Provinces</span>
-              <span className="font-mono text-[10px] opacity-80 tabular-nums">
-                {allSites.length}
-              </span>
-            </button>
-            {ALLOWED_PROVINCES.map((province) => {
-              const active = selectedProvince === province;
-              const count = countByProvince(province);
-              return (
-                <button
-                  key={province}
-                  type="button"
-                  onClick={() => setSelectedProvince(active ? null : province)}
-                  className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs transition-colors ${
-                    active
-                      ? 'border border-emerald-500/40 bg-emerald-500/15 font-medium text-emerald-200'
-                      : 'text-slate-300 hover:bg-slate-800/60'
-                  }`}
-                >
-                  <span className="truncate">{province}</span>
-                  <span className="font-mono text-[10px] opacity-80 tabular-nums">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Satellite Analysis Layers */}
-        <section className="space-y-2 border-t border-slate-800/70 pt-2.5">
+        {/* Satellite Analysis Overlays */}
+        <section className="space-y-2 border-t border-slate-800/70 pt-3">
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              <Layers className="h-3 w-3 text-sky-400" />
-              Satellite Analysis Layers
+            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Satellite Analysis
             </h3>
             {activeOverlay ? (
               <button
@@ -240,16 +250,18 @@ export function LeftFilterRail({
               const meta = ANALYSIS_TYPE_META[type];
               const isSelected = activeAnalysisType === type;
               const isRendered =
-                activeOverlay?.analysis_type === type && overlayVisible && Boolean(activeOverlay.overlay);
+                activeOverlay?.analysis_type === type &&
+                overlayVisible &&
+                Boolean(activeOverlay.overlay);
               return (
                 <button
                   key={type}
                   type="button"
                   onClick={() => onSelectAnalysisLayer(type)}
-                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs transition-colors ${
                     isSelected
-                      ? 'border border-sky-500/40 bg-sky-500/15 text-sky-100'
-                      : 'text-slate-300 hover:bg-slate-800/60'
+                      ? 'border border-sky-500/40 bg-sky-500/12 text-sky-100'
+                      : 'text-slate-300 hover:bg-slate-800/50'
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
@@ -264,7 +276,7 @@ export function LeftFilterRail({
                   </span>
                   {isRendered ? (
                     <span className="ml-1 shrink-0 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-sky-300">
-                      Active
+                      On
                     </span>
                   ) : null}
                 </button>
@@ -273,7 +285,7 @@ export function LeftFilterRail({
           </div>
 
           {/* Opacity Slider */}
-          <div className="space-y-1.5 pt-1">
+          <div className="space-y-1 pt-0.5">
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-slate-400">Overlay Opacity</span>
               <span className="font-mono text-slate-200 tabular-nums">
@@ -292,39 +304,20 @@ export function LeftFilterRail({
           </div>
         </section>
 
-        {/* Data Tier Filter */}
-        <section className="space-y-2 border-t border-slate-800/70 pt-3.5 pb-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Data Tier
+        {/* Quick Curated Toggle */}
+        <section className="space-y-1.5 border-t border-slate-800/70 pt-3 pb-2">
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Quick Filter
           </h3>
-          <div className="space-y-1">
-            {([
-              [1, 'Tier 1 · Curated'],
-              [2, 'Tier 2 · Regional'],
-              [3, 'Tier 3 · Bulk USGS'],
-            ] as const).map(([tier, label]) => {
-              const checked = selectedTiers.includes(tier);
-              return (
-                <label
-                  key={tier}
-                  className="flex cursor-pointer items-center justify-between rounded px-1.5 py-1 text-xs hover:bg-slate-800/60"
-                >
-                  <span className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleTier(tier)}
-                      className="khazana-checkbox"
-                    />
-                    <span className="text-slate-300">{label}</span>
-                  </span>
-                  <span className="font-mono text-[10px] text-slate-400 tabular-nums">
-                    {countByTier(tier)}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          <label className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-slate-800/50">
+            <input
+              type="checkbox"
+              checked={isCuratedOnly}
+              onChange={handleToggleCuratedOnly}
+              className="khazana-checkbox"
+            />
+            <span className="text-slate-300">Show Tier 1 &amp; 2 curated sites only</span>
+          </label>
         </section>
       </div>
     </aside>
