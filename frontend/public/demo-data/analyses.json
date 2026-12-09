@@ -1,9 +1,9 @@
 {
-  "mock-chagai-porphyry": {
+  "PK001": {
     "clay_alteration": {
-      "analysis_id": "mock-chagai-clay-10",
-      "site_id": "mock-chagai-porphyry",
-      "lat": 29.15,
+      "analysis_id": "PK001-clay-10",
+      "site_id": "PK001",
+      "lat": 29.083333,
       "lon": 62.05,
       "analysis_type": "clay_alteration",
       "radius_km": 10,
@@ -15,10 +15,10 @@
       "overlay": {
         "image_url": "overlays/clay_alteration.png",
         "bounds": {
-          "south": 29.06,
-          "west": 61.95,
-          "north": 29.24,
-          "east": 62.15
+          "south": 28.9933,
+          "west": 61.945,
+          "north": 29.1733,
+          "east": 62.155
         },
         "legend": {
           "label": "Clay & Alteration Index (SWIR)",
@@ -26,14 +26,14 @@
           "max": 1.85
         }
       },
-      "explanation": "Mock screening reading: elevated SWIR clay/alunite ratio over bare arid ground. Replace with backend 10 Dec export.",
+      "explanation": "Offline preview (replace with 10 Dec Earth Engine pre-run): arid Chagai exposure is favourable for SWIR clay/alunite screening.",
       "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
+      "created_at": "2026-12-09T15:30:00Z"
     },
     "iron_oxide": {
-      "analysis_id": "mock-chagai-iron-10",
-      "site_id": "mock-chagai-porphyry",
-      "lat": 29.15,
+      "analysis_id": "PK001-iron-10",
+      "site_id": "PK001",
+      "lat": 29.083333,
       "lon": 62.05,
       "analysis_type": "iron_oxide",
       "radius_km": 10,
@@ -45,10 +45,10 @@
       "overlay": {
         "image_url": "overlays/iron_oxide.png",
         "bounds": {
-          "south": 29.06,
-          "west": 61.95,
-          "north": 29.24,
-          "east": 62.15
+          "south": 28.9933,
+          "west": 61.945,
+          "north": 29.1733,
+          "east": 62.155
         },
         "legend": {
           "label": "Iron-Oxide Index (Gossan)",
@@ -56,14 +56,14 @@
           "max": 1.8
         }
       },
-      "explanation": "Mock screening reading: peripheral iron-oxide signature over arid outcrop.",
+      "explanation": "Offline preview (replace with 10 Dec Earth Engine pre-run): oxidised gossanous halo around western intrusive complex.",
       "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
+      "created_at": "2026-12-09T15:30:00Z"
     },
     "terrain": {
-      "analysis_id": "mock-chagai-terrain-10",
-      "site_id": "mock-chagai-porphyry",
-      "lat": 29.15,
+      "analysis_id": "PK001-terrain-10",
+      "site_id": "PK001",
+      "lat": 29.083333,
       "lon": 62.05,
       "analysis_type": "terrain",
       "radius_km": 10,
@@ -75,10 +75,10 @@
       "overlay": {
         "image_url": "overlays/terrain.png",
         "bounds": {
-          "south": 29.06,
-          "west": 61.95,
-          "north": 29.24,
-          "east": 62.15
+          "south": 28.9933,
+          "west": 61.945,
+          "north": 29.1733,
+          "east": 62.155
         },
         "legend": {
           "label": "SRTM Elevation (m)",
@@ -86,14 +86,14 @@
           "max": 1250
         }
       },
-      "explanation": "Mock terrain summary: low-to-moderate arid basin relief.",
+      "explanation": "Offline preview (replace with 10 Dec Earth Engine pre-run): low-to-moderate arid basin relief.",
       "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
+      "created_at": "2026-12-09T15:30:00Z"
     },
     "ndvi": {
-      "analysis_id": "mock-chagai-ndvi-10",
-      "site_id": "mock-chagai-porphyry",
-      "lat": 29.15,
+      "analysis_id": "PK001-ndvi-10",
+      "site_id": "PK001",
+      "lat": 29.083333,
       "lon": 62.05,
       "analysis_type": "ndvi",
       "radius_km": 10,
@@ -104,10 +104,10 @@
       "overlay": {
         "image_url": "overlays/ndvi.png",
         "bounds": {
-          "south": 29.06,
-          "west": 61.95,
-          "north": 29.24,
-          "east": 62.15
+          "south": 28.9933,
+          "west": 61.945,
+          "north": 29.1733,
+          "east": 62.155
         },
         "legend": {
           "label": "Vegetation Cover (NDVI)",
@@ -115,14 +115,14 @@
           "max": 0.6
         }
       },
-      "explanation": "Mock NDVI reading: minimal vegetation cover on arid ground.",
+      "explanation": "Offline preview (replace with 10 Dec Earth Engine pre-run): bare arid ground with minimal vegetation interference.",
       "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
+      "created_at": "2026-12-09T15:30:00Z"
     },
     "regional_anomaly": {
-      "analysis_id": "mock-chagai-regional-10",
-      "site_id": "mock-chagai-porphyry",
-      "lat": 29.15,
+      "analysis_id": "PK001-regional-10",
+      "site_id": "PK001",
+      "lat": 29.083333,
       "lon": 62.05,
       "analysis_type": "regional_anomaly",
       "radius_km": 10,
@@ -133,134 +133,453 @@
       "overlay": {
         "image_url": "overlays/regional_anomaly.png",
         "bounds": {
-          "south": 29.06,
-          "west": 61.95,
-          "north": 29.24,
-          "east": 62.15
+          "south": 28.9933,
+          "west": 61.945,
+          "north": 29.1733,
+          "east": 62.155
         },
         "legend": {
           "label": "Regional Anomaly (Z-Score)",
-          "min": -1.0,
-          "max": 3.0
+          "min": -1,
+          "max": 3
         }
       },
-      "explanation": "Mock regional anomaly: +2.34 sigma above 50 km surrounding background.",
+      "explanation": "Offline preview (replace with 10 Dec Earth Engine pre-run): elevated anomaly relative to 50 km surrounding background.",
       "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
+      "created_at": "2026-12-09T15:30:00Z"
     }
   },
-  "mock-area-precision": {
-    "iron_oxide": {
-      "analysis_id": "mock-zhob-iron-10",
-      "site_id": "mock-area-precision",
-      "lat": 30.83,
-      "lon": 67.74,
-      "analysis_type": "iron_oxide",
+  "PK002": {
+    "clay_alteration": {
+      "analysis_id": "PK002-clay-10",
+      "site_id": "PK002",
+      "lat": 29.2708,
+      "lon": 61.6056,
+      "analysis_type": "clay_alteration",
       "radius_km": 10,
       "numbers": {
-        "mean": 1.31,
-        "max": 1.66,
-        "regional_percentile": 84
+        "mean": 1.24,
+        "max": 1.62,
+        "regional_percentile": 82
       },
       "overlay": {
-        "image_url": "overlays/iron_oxide.png",
+        "image_url": "overlays/clay_alteration.png",
         "bounds": {
-          "south": 30.74,
-          "west": 67.64,
-          "north": 30.92,
-          "east": 67.84
+          "south": 29.1808,
+          "west": 61.5006,
+          "north": 29.3608,
+          "east": 61.7106
         },
         "legend": {
-          "label": "Iron-Oxide Index (Gossan)",
-          "min": 0.4,
-          "max": 1.8
+          "label": "Clay & Alteration Index (SWIR)",
+          "min": 0.15,
+          "max": 1.85
         }
       },
-      "explanation": "Mock iron-oxide response over exposed ultramafic ridges.",
+      "explanation": "Offline preview for Saindak (replace with 10 Dec backend Earth Engine pre-run export).",
       "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
-    }
-  },
-  "mock-salt-range": {
+      "created_at": "2026-12-09T15:30:00Z"
+    },
     "terrain": {
-      "analysis_id": "mock-salt-terrain-10",
-      "site_id": "mock-salt-range",
-      "lat": 32.65,
-      "lon": 73.01,
+      "analysis_id": "PK002-terrain-10",
+      "site_id": "PK002",
+      "lat": 29.2708,
+      "lon": 61.6056,
       "analysis_type": "terrain",
       "radius_km": 10,
       "numbers": {
-        "elevation_mean_m": 468,
-        "elevation_max_m": 890,
-        "slope_mean_deg": 12.6
-      },
-      "overlay": null,
-      "explanation": "Mock terrain summary with null overlay to verify graceful metrics-only rendering.",
-      "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
-    }
-  },
-  "mock-thar-lignite": {
-    "ndvi": {
-      "analysis_id": "mock-thar-ndvi-10",
-      "site_id": "mock-thar-lignite",
-      "lat": 24.82,
-      "lon": 70.42,
-      "analysis_type": "ndvi",
-      "radius_km": 10,
-      "numbers": {
-        "mean": 0.11,
-        "vegetated_fraction": 0.09
-      },
-      "overlay": {
-        "image_url": "overlays/ndvi.png",
-        "bounds": {
-          "south": 24.73,
-          "west": 70.32,
-          "north": 24.91,
-          "east": 70.52
-        },
-        "legend": {
-          "label": "Vegetation Cover (NDVI)",
-          "min": -0.1,
-          "max": 0.6
-        }
-      },
-      "explanation": "Mock NDVI reading over Thar desert sand cover.",
-      "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
-    }
-  },
-  "mock-hunza-gem": {
-    "terrain": {
-      "analysis_id": "mock-hunza-terrain-10",
-      "site_id": "mock-hunza-gem",
-      "lat": 36.31,
-      "lon": 74.65,
-      "analysis_type": "terrain",
-      "radius_km": 10,
-      "numbers": {
-        "elevation_mean_m": 3420,
-        "elevation_max_m": 5180,
-        "slope_mean_deg": 31.8
+        "elevation_mean_m": 620,
+        "elevation_max_m": 1050,
+        "slope_mean_deg": 9.8
       },
       "overlay": {
         "image_url": "overlays/terrain.png",
         "bounds": {
-          "south": 36.22,
-          "west": 74.54,
-          "north": 36.4,
-          "east": 74.76
+          "south": 29.1808,
+          "west": 61.5006,
+          "north": 29.3608,
+          "east": 61.7106
         },
         "legend": {
           "label": "SRTM Elevation (m)",
-          "min": 2100,
-          "max": 5200
+          "min": 200,
+          "max": 1200
         }
       },
-      "explanation": "Mock high-alpine terrain summary; seasonal snow limits optical alteration indices.",
+      "explanation": "Offline terrain preview for Saindak (replace with 10 Dec backend Earth Engine pre-run export).",
       "cached": true,
-      "created_at": "2026-12-09T12:00:00Z"
+      "created_at": "2026-12-09T15:30:00Z"
+    }
+  },
+  "PK004": {
+    "clay_alteration": {
+      "analysis_id": "PK004-clay-10",
+      "site_id": "PK004",
+      "lat": 29.116667,
+      "lon": 62.783333,
+      "analysis_type": "clay_alteration",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.24,
+        "max": 1.62,
+        "regional_percentile": 82
+      },
+      "overlay": {
+        "image_url": "overlays/clay_alteration.png",
+        "bounds": {
+          "south": 29.0267,
+          "west": 62.6783,
+          "north": 29.2067,
+          "east": 62.8883
+        },
+        "legend": {
+          "label": "Clay & Alteration Index (SWIR)",
+          "min": 0.15,
+          "max": 1.85
+        }
+      },
+      "explanation": "Offline preview for Koh-e-Sultan (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    },
+    "terrain": {
+      "analysis_id": "PK004-terrain-10",
+      "site_id": "PK004",
+      "lat": 29.116667,
+      "lon": 62.783333,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 620,
+        "elevation_max_m": 1050,
+        "slope_mean_deg": 9.8
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 29.0267,
+          "west": 62.6783,
+          "north": 29.2067,
+          "east": 62.8883
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 200,
+          "max": 1200
+        }
+      },
+      "explanation": "Offline terrain preview for Koh-e-Sultan (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    }
+  },
+  "PK006": {
+    "clay_alteration": {
+      "analysis_id": "PK006-clay-10",
+      "site_id": "PK006",
+      "lat": 26.092222,
+      "lon": 66.841667,
+      "analysis_type": "clay_alteration",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.24,
+        "max": 1.62,
+        "regional_percentile": 82
+      },
+      "overlay": {
+        "image_url": "overlays/clay_alteration.png",
+        "bounds": {
+          "south": 26.0022,
+          "west": 66.7367,
+          "north": 26.1822,
+          "east": 66.9467
+        },
+        "legend": {
+          "label": "Clay & Alteration Index (SWIR)",
+          "min": 0.15,
+          "max": 1.85
+        }
+      },
+      "explanation": "Offline preview for Duddar (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    },
+    "terrain": {
+      "analysis_id": "PK006-terrain-10",
+      "site_id": "PK006",
+      "lat": 26.092222,
+      "lon": 66.841667,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 620,
+        "elevation_max_m": 1050,
+        "slope_mean_deg": 9.8
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 26.0022,
+          "west": 66.7367,
+          "north": 26.1822,
+          "east": 66.9467
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 200,
+          "max": 1200
+        }
+      },
+      "explanation": "Offline terrain preview for Duddar (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    }
+  },
+  "PK007": {
+    "clay_alteration": {
+      "analysis_id": "PK007-clay-10",
+      "site_id": "PK007",
+      "lat": 32.649,
+      "lon": 73.009,
+      "analysis_type": "clay_alteration",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.24,
+        "max": 1.62,
+        "regional_percentile": 82
+      },
+      "overlay": {
+        "image_url": "overlays/clay_alteration.png",
+        "bounds": {
+          "south": 32.559,
+          "west": 72.904,
+          "north": 32.739,
+          "east": 73.114
+        },
+        "legend": {
+          "label": "Clay & Alteration Index (SWIR)",
+          "min": 0.15,
+          "max": 1.85
+        }
+      },
+      "explanation": "Offline preview for Khewra (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    },
+    "terrain": {
+      "analysis_id": "PK007-terrain-10",
+      "site_id": "PK007",
+      "lat": 32.649,
+      "lon": 73.009,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 620,
+        "elevation_max_m": 1050,
+        "slope_mean_deg": 9.8
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 32.559,
+          "west": 72.904,
+          "north": 32.739,
+          "east": 73.114
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 200,
+          "max": 1200
+        }
+      },
+      "explanation": "Offline terrain preview for Khewra (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    }
+  },
+  "PK008": {
+    "clay_alteration": {
+      "analysis_id": "PK008-clay-10",
+      "site_id": "PK008",
+      "lat": 31.713336,
+      "lon": 72.985676,
+      "analysis_type": "clay_alteration",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.24,
+        "max": 1.62,
+        "regional_percentile": 82
+      },
+      "overlay": {
+        "image_url": "overlays/clay_alteration.png",
+        "bounds": {
+          "south": 31.6233,
+          "west": 72.8807,
+          "north": 31.8033,
+          "east": 73.0907
+        },
+        "legend": {
+          "label": "Clay & Alteration Index (SWIR)",
+          "min": 0.15,
+          "max": 1.85
+        }
+      },
+      "explanation": "Offline preview for Chiniot (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    },
+    "terrain": {
+      "analysis_id": "PK008-terrain-10",
+      "site_id": "PK008",
+      "lat": 31.713336,
+      "lon": 72.985676,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 620,
+        "elevation_max_m": 1050,
+        "slope_mean_deg": 9.8
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 31.6233,
+          "west": 72.8807,
+          "north": 31.8033,
+          "east": 73.0907
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 200,
+          "max": 1200
+        }
+      },
+      "explanation": "Offline terrain preview for Chiniot (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    }
+  },
+  "PK009": {
+    "clay_alteration": {
+      "analysis_id": "PK009-clay-10",
+      "site_id": "PK009",
+      "lat": 24.774814,
+      "lon": 70.392444,
+      "analysis_type": "clay_alteration",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.24,
+        "max": 1.62,
+        "regional_percentile": 82
+      },
+      "overlay": {
+        "image_url": "overlays/clay_alteration.png",
+        "bounds": {
+          "south": 24.6848,
+          "west": 70.2874,
+          "north": 24.8648,
+          "east": 70.4974
+        },
+        "legend": {
+          "label": "Clay & Alteration Index (SWIR)",
+          "min": 0.15,
+          "max": 1.85
+        }
+      },
+      "explanation": "Offline preview for Thar Block II (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    },
+    "terrain": {
+      "analysis_id": "PK009-terrain-10",
+      "site_id": "PK009",
+      "lat": 24.774814,
+      "lon": 70.392444,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 620,
+        "elevation_max_m": 1050,
+        "slope_mean_deg": 9.8
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 24.6848,
+          "west": 70.2874,
+          "north": 24.8648,
+          "east": 70.4974
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 200,
+          "max": 1200
+        }
+      },
+      "explanation": "Offline terrain preview for Thar Block II (replace with 10 Dec backend Earth Engine pre-run export).",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    }
+  },
+  "PK010": {
+    "ndvi": {
+      "analysis_id": "PK010-ndvi-10",
+      "site_id": "PK010",
+      "lat": 34.787778,
+      "lon": 72.371389,
+      "analysis_type": "ndvi",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 0.42,
+        "vegetated_fraction": 0.64
+      },
+      "overlay": {
+        "image_url": "overlays/ndvi.png",
+        "bounds": {
+          "south": 34.6978,
+          "west": 72.2664,
+          "north": 34.8778,
+          "east": 72.4764
+        },
+        "legend": {
+          "label": "Vegetation Cover (NDVI)",
+          "min": -0.1,
+          "max": 0.8
+        }
+      },
+      "explanation": "Offline preview: vegetated Swat valley slopes reduce SWIR rock-alteration fidelity; lead screening with NDVI and terrain.",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
+    },
+    "terrain": {
+      "analysis_id": "PK010-terrain-10",
+      "site_id": "PK010",
+      "lat": 34.787778,
+      "lon": 72.371389,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 1320,
+        "elevation_max_m": 2240,
+        "slope_mean_deg": 22.5
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 34.6978,
+          "west": 72.2664,
+          "north": 34.8778,
+          "east": 72.4764
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 900,
+          "max": 2300
+        }
+      },
+      "explanation": "Offline preview: mountainous Indus Suture Zone relief in Swat.",
+      "cached": true,
+      "created_at": "2026-12-09T15:30:00Z"
     }
   }
 }
