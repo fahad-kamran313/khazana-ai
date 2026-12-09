@@ -7,7 +7,7 @@ import {
   formatStatus,
   sanitizeExternalUrl,
 } from '../../lib/formatters';
-import { ApproximateLocationNotice } from '../common/Badges';
+import { ApproximateLocationNotice } from '../../components/ui/Badges';
 import { useAppStore } from '../../store/useAppStore';
 
 interface DetailsTabProps {

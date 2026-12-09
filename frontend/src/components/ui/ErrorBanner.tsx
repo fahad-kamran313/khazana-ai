@@ -1,19 +1,20 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import type { ClientErrorCode } from '../../services/apiClient';
+import type { ApiErrorCode } from '../../types/contract';
 
 interface ErrorBannerProps {
-  code?: ClientErrorCode;
+  code?: ApiErrorCode;
   message: string;
   onRetry?: () => void;
   compact?: boolean;
 }
 
-const CODE_TITLES: Record<ClientErrorCode, string> = {
+const CODE_TITLES: Record<ApiErrorCode, string> = {
   SITE_NOT_FOUND: 'Site Not Found',
   INVALID_INPUT: 'Invalid Selection or Input',
   ANALYSIS_FAILED: 'Satellite Analysis Failed',
   LLM_UNAVAILABLE: 'AI Geologist Unavailable',
   INTERNAL_ERROR: 'Service Error',
+  TIMEOUT: 'Request Timed Out',
   NETWORK_ERROR: 'Connection Interrupted',
   INVALID_RESPONSE: 'Unexpected API Response',
 };

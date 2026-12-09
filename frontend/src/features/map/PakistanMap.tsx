@@ -13,6 +13,7 @@ import {
 } from '../../lib/coordinates';
 import { COMMODITY_GROUP_STYLES, FALLBACK_COMMODITY_GROUP_STYLE } from '../../lib/commodityStyles';
 import { normalizeProvinceName } from '../../lib/formatters';
+import { OFFLINE_MANIFEST } from '../../api/offlineManifest';
 import { useAppStore } from '../../store/useAppStore';
 import { MapLegendCard } from './MapLegendCard';
 
@@ -121,7 +122,7 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
       map.on('load', async () => {
         // 1. Real Pakistan Admin-1 boundaries (7 features incl. GB & AJK, neutral styling)
         try {
-          const response = await fetch('/geo/pakistan_admin1_demo.geojson');
+          const response = await fetch(OFFLINE_MANIFEST.boundariesUrl);
           if (response.ok) {
             const geojson = await response.json();
             if (!map.getSource(PROVINCES_SOURCE_ID)) {

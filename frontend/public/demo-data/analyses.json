@@ -1,328 +1,266 @@
-[
-  {
-    "analysis_id": "reko-diq-clay-10",
-    "site_id": "reko-diq",
-    "lat": 29.152,
-    "lon": 62.054,
-    "analysis_type": "clay_alteration",
-    "radius_km": 10,
-    "numbers": {
-      "mean": 1.42,
-      "max": 1.85,
-      "regional_percentile": 94
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/clay_alteration.png",
-      "bounds": {
-        "south": 29.062,
-        "west": 61.950,
-        "north": 29.242,
-        "east": 62.158
+{
+  "mock-chagai-porphyry": {
+    "clay_alteration": {
+      "analysis_id": "mock-chagai-clay-10",
+      "site_id": "mock-chagai-porphyry",
+      "lat": 29.15,
+      "lon": 62.05,
+      "analysis_type": "clay_alteration",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.42,
+        "max": 1.85,
+        "regional_percentile": 94
       },
-      "legend": {
-        "label": "Clay & Alteration Index (SWIR)",
-        "min": 0.15,
-        "max": 1.85
-      }
+      "overlay": {
+        "image_url": "overlays/clay_alteration.png",
+        "bounds": {
+          "south": 29.06,
+          "west": 61.95,
+          "north": 29.24,
+          "east": 62.15
+        },
+        "legend": {
+          "label": "Clay & Alteration Index (SWIR)",
+          "min": 0.15,
+          "max": 1.85
+        }
+      },
+      "explanation": "Mock screening reading: elevated SWIR clay/alunite ratio over bare arid ground. Replace with backend 10 Dec export.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
     },
-    "explanation": "Strong SWIR clay/alunite absorption anomaly concentrated over the western intrusive complex (94th regional percentile). Arid desert exposure with minimal vegetation yields high spectral fidelity; surface screening cannot confirm subsurface grade or tonnage.",
-    "cached": true,
-    "created_at": "2026-12-09T09:00:00Z"
+    "iron_oxide": {
+      "analysis_id": "mock-chagai-iron-10",
+      "site_id": "mock-chagai-porphyry",
+      "lat": 29.15,
+      "lon": 62.05,
+      "analysis_type": "iron_oxide",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.28,
+        "max": 1.71,
+        "regional_percentile": 88
+      },
+      "overlay": {
+        "image_url": "overlays/iron_oxide.png",
+        "bounds": {
+          "south": 29.06,
+          "west": 61.95,
+          "north": 29.24,
+          "east": 62.15
+        },
+        "legend": {
+          "label": "Iron-Oxide Index (Gossan)",
+          "min": 0.4,
+          "max": 1.8
+        }
+      },
+      "explanation": "Mock screening reading: peripheral iron-oxide signature over arid outcrop.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    },
+    "terrain": {
+      "analysis_id": "mock-chagai-terrain-10",
+      "site_id": "mock-chagai-porphyry",
+      "lat": 29.15,
+      "lon": 62.05,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 965,
+        "elevation_max_m": 1248,
+        "slope_mean_deg": 6.4
+      },
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 29.06,
+          "west": 61.95,
+          "north": 29.24,
+          "east": 62.15
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 820,
+          "max": 1250
+        }
+      },
+      "explanation": "Mock terrain summary: low-to-moderate arid basin relief.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    },
+    "ndvi": {
+      "analysis_id": "mock-chagai-ndvi-10",
+      "site_id": "mock-chagai-porphyry",
+      "lat": 29.15,
+      "lon": 62.05,
+      "analysis_type": "ndvi",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 0.04,
+        "vegetated_fraction": 0.02
+      },
+      "overlay": {
+        "image_url": "overlays/ndvi.png",
+        "bounds": {
+          "south": 29.06,
+          "west": 61.95,
+          "north": 29.24,
+          "east": 62.15
+        },
+        "legend": {
+          "label": "Vegetation Cover (NDVI)",
+          "min": -0.1,
+          "max": 0.6
+        }
+      },
+      "explanation": "Mock NDVI reading: minimal vegetation cover on arid ground.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    },
+    "regional_anomaly": {
+      "analysis_id": "mock-chagai-regional-10",
+      "site_id": "mock-chagai-porphyry",
+      "lat": 29.15,
+      "lon": 62.05,
+      "analysis_type": "regional_anomaly",
+      "radius_km": 10,
+      "numbers": {
+        "z_score": 2.34,
+        "regional_percentile": 96
+      },
+      "overlay": {
+        "image_url": "overlays/regional_anomaly.png",
+        "bounds": {
+          "south": 29.06,
+          "west": 61.95,
+          "north": 29.24,
+          "east": 62.15
+        },
+        "legend": {
+          "label": "Regional Anomaly (Z-Score)",
+          "min": -1.0,
+          "max": 3.0
+        }
+      },
+      "explanation": "Mock regional anomaly: +2.34 sigma above 50 km surrounding background.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    }
   },
-  {
-    "analysis_id": "reko-diq-iron-10",
-    "site_id": "reko-diq",
-    "lat": 29.152,
-    "lon": 62.054,
-    "analysis_type": "iron_oxide",
-    "radius_km": 10,
-    "numbers": {
-      "mean": 1.28,
-      "max": 1.71,
-      "regional_percentile": 88
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/iron_oxide.png",
-      "bounds": {
-        "south": 29.062,
-        "west": 61.950,
-        "north": 29.242,
-        "east": 62.158
+  "mock-area-precision": {
+    "iron_oxide": {
+      "analysis_id": "mock-zhob-iron-10",
+      "site_id": "mock-area-precision",
+      "lat": 30.83,
+      "lon": 67.74,
+      "analysis_type": "iron_oxide",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 1.31,
+        "max": 1.66,
+        "regional_percentile": 84
       },
-      "legend": {
-        "label": "Iron-Oxide Index (Gossan)",
-        "min": 0.4,
-        "max": 1.8
-      }
-    },
-    "explanation": "Moderately elevated iron-oxide ratio along the periphery of the central alteration halo, consistent with oxidised gossanous outcrop over arid ground.",
-    "cached": true,
-    "created_at": "2026-12-09T09:00:00Z"
+      "overlay": {
+        "image_url": "overlays/iron_oxide.png",
+        "bounds": {
+          "south": 30.74,
+          "west": 67.64,
+          "north": 30.92,
+          "east": 67.84
+        },
+        "legend": {
+          "label": "Iron-Oxide Index (Gossan)",
+          "min": 0.4,
+          "max": 1.8
+        }
+      },
+      "explanation": "Mock iron-oxide response over exposed ultramafic ridges.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    }
   },
-  {
-    "analysis_id": "reko-diq-terrain-10",
-    "site_id": "reko-diq",
-    "lat": 29.152,
-    "lon": 62.054,
-    "analysis_type": "terrain",
-    "radius_km": 10,
-    "numbers": {
-      "elevation_mean_m": 965,
-      "elevation_max_m": 1248,
-      "slope_mean_deg": 6.4
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/terrain.png",
-      "bounds": {
-        "south": 29.062,
-        "west": 61.950,
-        "north": 29.242,
-        "east": 62.158
+  "mock-salt-range": {
+    "terrain": {
+      "analysis_id": "mock-salt-terrain-10",
+      "site_id": "mock-salt-range",
+      "lat": 32.65,
+      "lon": 73.01,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 468,
+        "elevation_max_m": 890,
+        "slope_mean_deg": 12.6
       },
-      "legend": {
-        "label": "SRTM Elevation (m)",
-        "min": 820,
-        "max": 1250
-      }
-    },
-    "explanation": "Low-to-moderate relief desert basin with gentle average slopes (6.4°), favourable for overland field access and unobstructed optical remote sensing.",
-    "cached": true,
-    "created_at": "2026-12-09T09:00:00Z"
+      "overlay": null,
+      "explanation": "Mock terrain summary with null overlay to verify graceful metrics-only rendering.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    }
   },
-  {
-    "analysis_id": "reko-diq-ndvi-10",
-    "site_id": "reko-diq",
-    "lat": 29.152,
-    "lon": 62.054,
-    "analysis_type": "ndvi",
-    "radius_km": 10,
-    "numbers": {
-      "mean": 0.04,
-      "vegetated_fraction": 0.02
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/ndvi.png",
-      "bounds": {
-        "south": 29.062,
-        "west": 61.950,
-        "north": 29.242,
-        "east": 62.158
+  "mock-thar-lignite": {
+    "ndvi": {
+      "analysis_id": "mock-thar-ndvi-10",
+      "site_id": "mock-thar-lignite",
+      "lat": 24.82,
+      "lon": 70.42,
+      "analysis_type": "ndvi",
+      "radius_km": 10,
+      "numbers": {
+        "mean": 0.11,
+        "vegetated_fraction": 0.09
       },
-      "legend": {
-        "label": "Vegetation Cover (NDVI)",
-        "min": -0.1,
-        "max": 0.6
-      }
-    },
-    "explanation": "Very low NDVI (mean 0.04; 2.0% vegetated fraction), confirming bare arid ground with negligible vegetation or snow interference.",
-    "cached": true,
-    "created_at": "2026-12-09T09:00:00Z"
+      "overlay": {
+        "image_url": "overlays/ndvi.png",
+        "bounds": {
+          "south": 24.73,
+          "west": 70.32,
+          "north": 24.91,
+          "east": 70.52
+        },
+        "legend": {
+          "label": "Vegetation Cover (NDVI)",
+          "min": -0.1,
+          "max": 0.6
+        }
+      },
+      "explanation": "Mock NDVI reading over Thar desert sand cover.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    }
   },
-  {
-    "analysis_id": "reko-diq-regional-10",
-    "site_id": "reko-diq",
-    "lat": 29.152,
-    "lon": 62.054,
-    "analysis_type": "regional_anomaly",
-    "radius_km": 10,
-    "numbers": {
-      "z_score": 2.34,
-      "regional_percentile": 96
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/regional_anomaly.png",
-      "bounds": {
-        "south": 29.062,
-        "west": 61.950,
-        "north": 29.242,
-        "east": 62.158
+  "mock-hunza-gem": {
+    "terrain": {
+      "analysis_id": "mock-hunza-terrain-10",
+      "site_id": "mock-hunza-gem",
+      "lat": 36.31,
+      "lon": 74.65,
+      "analysis_type": "terrain",
+      "radius_km": 10,
+      "numbers": {
+        "elevation_mean_m": 3420,
+        "elevation_max_m": 5180,
+        "slope_mean_deg": 31.8
       },
-      "legend": {
-        "label": "Regional Anomaly (Z-Score)",
-        "min": -1.0,
-        "max": 3.0
-      }
-    },
-    "explanation": "Target 10 km window sits +2.34 standard deviations above the surrounding 50 km Chagai background (96th percentile).",
-    "cached": true,
-    "created_at": "2026-12-09T09:00:00Z"
-  },
-  {
-    "analysis_id": "saindak-clay-10",
-    "site_id": "saindak",
-    "lat": 29.261,
-    "lon": 61.615,
-    "analysis_type": "clay_alteration",
-    "radius_km": 10,
-    "numbers": {
-      "mean": 1.36,
-      "max": 1.79,
-      "regional_percentile": 91
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/clay_alteration.png",
-      "bounds": {
-        "south": 29.171,
-        "west": 61.511,
-        "north": 29.351,
-        "east": 61.719
+      "overlay": {
+        "image_url": "overlays/terrain.png",
+        "bounds": {
+          "south": 36.22,
+          "west": 74.54,
+          "north": 36.4,
+          "east": 74.76
+        },
+        "legend": {
+          "label": "SRTM Elevation (m)",
+          "min": 2100,
+          "max": 5200
+        }
       },
-      "legend": {
-        "label": "Clay & Alteration Index (SWIR)",
-        "min": 0.15,
-        "max": 1.85
-      }
-    },
-    "explanation": "Distinct SWIR alteration halo across the Saindak porphyry corridor in bare arid terrain.",
-    "cached": true,
-    "created_at": "2026-12-09T09:05:00Z"
-  },
-  {
-    "analysis_id": "muslim-bagh-iron-10",
-    "site_id": "muslim-bagh",
-    "lat": 30.833,
-    "lon": 67.741,
-    "analysis_type": "iron_oxide",
-    "radius_km": 10,
-    "numbers": {
-      "mean": 1.31,
-      "max": 1.66,
-      "regional_percentile": 84
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/iron_oxide.png",
-      "bounds": {
-        "south": 30.743,
-        "west": 67.636,
-        "north": 30.923,
-        "east": 67.846
-      },
-      "legend": {
-        "label": "Iron-Oxide Index (Gossan)",
-        "min": 0.4,
-        "max": 1.8
-      }
-    },
-    "explanation": "Elevated iron-oxide response across exposed ultramafic ophiolite ridges near Muslim Bagh.",
-    "cached": true,
-    "created_at": "2026-12-09T09:10:00Z"
-  },
-  {
-    "analysis_id": "swat-emerald-ndvi-10",
-    "site_id": "swat-emerald",
-    "lat": 34.779,
-    "lon": 72.361,
-    "analysis_type": "ndvi",
-    "radius_km": 10,
-    "numbers": {
-      "mean": 0.42,
-      "vegetated_fraction": 0.64
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/ndvi.png",
-      "bounds": {
-        "south": 34.689,
-        "west": 72.251,
-        "north": 34.869,
-        "east": 72.471
-      },
-      "legend": {
-        "label": "Vegetation Cover (NDVI)",
-        "min": -0.1,
-        "max": 0.8
-      }
-    },
-    "explanation": "Substantial vegetation cover (64.0% vegetated fraction) obscures bedrock spectral alteration indices in the Swat valley; rely on terrain and geological records rather than SWIR clay indices.",
-    "cached": true,
-    "created_at": "2026-12-09T09:15:00Z"
-  },
-  {
-    "analysis_id": "hunza-ruby-terrain-10",
-    "site_id": "hunza-ruby",
-    "lat": 36.316,
-    "lon": 74.651,
-    "analysis_type": "terrain",
-    "radius_km": 10,
-    "numbers": {
-      "elevation_mean_m": 3420,
-      "elevation_max_m": 5180,
-      "slope_mean_deg": 31.8
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/terrain.png",
-      "bounds": {
-        "south": 36.226,
-        "west": 74.539,
-        "north": 36.406,
-        "east": 74.763
-      },
-      "legend": {
-        "label": "SRTM Elevation (m)",
-        "min": 2100,
-        "max": 5200
-      }
-    },
-    "explanation": "Steep high-alpine Karakoram relief (mean slope 31.8°, max elevation 5,180 m). Seasonal snow and terrain shadowing limit optical alteration indices.",
-    "cached": true,
-    "created_at": "2026-12-09T09:20:00Z"
-  },
-  {
-    "analysis_id": "khewra-salt-terrain-10",
-    "site_id": "khewra-salt",
-    "lat": 32.648,
-    "lon": 73.008,
-    "analysis_type": "terrain",
-    "radius_km": 10,
-    "numbers": {
-      "elevation_mean_m": 468,
-      "elevation_max_m": 890,
-      "slope_mean_deg": 12.6
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/terrain.png",
-      "bounds": {
-        "south": 32.558,
-        "west": 72.901,
-        "north": 32.738,
-        "east": 73.115
-      },
-      "legend": {
-        "label": "SRTM Elevation (m)",
-        "min": 210,
-        "max": 900
-      }
-    },
-    "explanation": "Salt Range escarpment relief rising sharply above the Jhelum alluvial plain.",
-    "cached": true,
-    "created_at": "2026-12-09T09:25:00Z"
-  },
-  {
-    "analysis_id": "thar-block-2-ndvi-10",
-    "site_id": "thar-block-2",
-    "lat": 24.815,
-    "lon": 70.422,
-    "analysis_type": "ndvi",
-    "radius_km": 10,
-    "numbers": {
-      "mean": 0.11,
-      "vegetated_fraction": 0.09
-    },
-    "overlay": {
-      "image_url": "/demo-data/overlays/ndvi.png",
-      "bounds": {
-        "south": 24.725,
-        "west": 70.322,
-        "north": 24.905,
-        "east": 70.522
-      },
-      "legend": {
-        "label": "Vegetation Cover (NDVI)",
-        "min": -0.1,
-        "max": 0.6
-      }
-    },
-    "explanation": "Sparse desert scrub over aeolian sand cover; coal seams are subsurface and not directly sensed by surface optical indices.",
-    "cached": true,
-    "created_at": "2026-12-09T09:30:00Z"
+      "explanation": "Mock high-alpine terrain summary; seasonal snow limits optical alteration indices.",
+      "cached": true,
+      "created_at": "2026-12-09T12:00:00Z"
+    }
   }
-]
+}

@@ -1,24 +1,23 @@
 import { useEffect, useMemo } from 'react';
-import type { AnalysisResult, AnalysisType, RadiusKm } from './types/contract';
-import { getSessionId } from './lib/session';
+import type { AnalysisResult, AnalysisType, RadiusKm } from '../types/contract';
+import { getSessionId } from '../lib/session';
 import {
-  useHealthQuery,
-  useRunAnalysisMutation,
-  useSendChatMutation,
-  useSiteAnalysesQuery,
-  useSiteDetailQuery,
-  useSitesQuery,
-} from './services/queries';
-import { useAppStore } from './store/useAppStore';
-import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { ErrorBanner } from './components/common/ErrorBanner';
-import { TopBar } from './components/layout/TopBar';
-import { LeftFilterRail } from './components/rail/LeftFilterRail';
-import { PakistanMap } from './components/map/PakistanMap';
-import { RightInspector } from './components/inspector/RightInspector';
+  useAnalysis,
+  useChat,
+  useHealth,
+  useSite,
+  useSiteAnalyses,
+  useSites,
+} from '../api/queries';
+import { useAppStore } from '../store/useAppStore';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { TopBar } from '../components/ui/TopBar';
+import { LeftFilterRail } from '../features/filters/LeftFilterRail';
+import { PakistanMap } from '../features/map/PakistanMap';
+import { RightInspector } from '../features/inspector/RightInspector';
 
 export function App() {
-  const dataMode = useAppStore((s) => s.dataMode);
   const searchQuery = useAppStore((s) => s.searchQuery);
   const selectedCommodityGroups = useAppStore((s) => s.selectedCommodityGroups);
   const selectedCommodities = useAppStore((s) => s.selectedCommodities);
@@ -30,6 +29,7 @@ export function App() {
   const activeOverlay = useAppStore((s) => s.activeOverlay);
   const analysisCacheBySite = useAppStore((s) => s.analysisCacheBySite);
 
+  const selectSite = useAppStore((s) => s.selectSite);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const setActiveAnalysisType = useAppStore((s) => s.setActiveAnalysisType);
   const setActiveOverlay = useAppStore((s) => s.setActiveOverlay);
@@ -37,14 +37,22 @@ export function App() {
   const upsertSiteAnalysis = useAppStore((s) => s.upsertSiteAnalysis);
   const appendChatMessage = useAppStore((s) => s.appendChatMessage);
 
-  const healthQuery = useHealthQuery(dataMode);
-  const sitesQuery = useSitesQuery(dataMode);
-  const siteDetailQuery = useSiteDetailQuery(selectedSiteId, dataMode);
-  const siteAnalysesQuery = useSiteAnalysesQuery(selectedSiteId, dataMode);
-  const runAnalysisMutation = useRunAnalysisMutation(dataMode);
-  const sendChatMutation = useSendChatMutation(dataMode);
+  const healthQuery = useHealth();
+  const sitesQuery = useSites();
+  const siteDetailQuery = useSite(selectedSiteId);
+  const siteAnalysesQuery = useSiteAnalyses(selectedSiteId);
+  const runAnalysisMutation = useAnalysis();
+  const sendChatMutation = useChat();
 
   const allSites = useMemo(() => sitesQuery.data?.sites ?? [], [sitesQuery.data]);
+
+  // If the default selectedSiteId isn't in the loaded list (e.g. live vs mock), pick the first site
+  useEffect(() => {
+    if (allSites.length === 0 || !selectedSiteId) return;
+    if (!allSites.some((s) => s.id === selectedSiteId)) {
+      selectSite(allSites[0]?.id ?? null);
+    }
+  }, [allSites, selectedSiteId, selectSite]);
 
   const filteredSites = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -93,7 +101,6 @@ export function App() {
     return siteDetailQuery.data ?? allSites.find((s) => s.id === selectedSiteId) ?? null;
   }, [selectedSiteId, siteDetailQuery.data, allSites]);
 
-  // Sync fetched cached analyses into store and display initial overlay if available
   useEffect(() => {
     if (!selectedSiteId || !siteAnalysesQuery.data) return;
     setSiteAnalyses(selectedSiteId, siteAnalysesQuery.data);
@@ -189,7 +196,6 @@ export function App() {
             timestamp: new Date().toISOString(),
           });
 
-          // Contract v4 Section 2.8: automatically activate overlays returned by chat
           const firstAnalysis = response.analyses[0];
           if (firstAnalysis) {
             if (selectedSite?.id && firstAnalysis.site_id === selectedSite.id) {

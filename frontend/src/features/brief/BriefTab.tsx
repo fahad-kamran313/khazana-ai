@@ -10,7 +10,7 @@ import {
   formatStatus,
   sanitizeExternalUrl,
 } from '../../lib/formatters';
-import { ScreeningDisclaimer } from '../common/ScreeningDisclaimer';
+import { ScreeningDisclaimer } from '../../components/ui/ScreeningDisclaimer';
 
 interface BriefTabProps {
   site: Site;

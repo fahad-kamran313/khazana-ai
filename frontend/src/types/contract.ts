@@ -2,7 +2,11 @@ import { z } from 'zod';
 
 /**
  * Integration Agreement Version 4 (frozen 8 Dec 2026) — Single Source of Truth.
- * Never invent field names, endpoints, or response shapes outside this contract.
+ *
+ * Rules enforced here:
+ * - Never invent field names, endpoints, or response shapes.
+ * - Every optional field uses `.nullish()` and stays `null` (never baking "N/A" into the schema).
+ * - Always parse with `safeParse` via `normalizeSite` / `parseSitesSafely` so bad rows never crash.
  */
 
 export const SCREENING_DISCLAIMER =
@@ -108,39 +112,94 @@ export const API_ERROR_CODES = [
   'LLM_UNAVAILABLE',
   'INTERNAL_ERROR',
 ] as const;
-export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+export type ContractErrorCode = (typeof API_ERROR_CODES)[number];
+export type ApiErrorCode = ContractErrorCode | 'TIMEOUT' | 'NETWORK_ERROR' | 'INVALID_RESPONSE';
 
-const nullableString = z
-  .string()
-  .nullish()
-  .transform((val) => {
-    if (val === null || val === undefined) return null;
-    const trimmed = val.trim();
-    return trimmed.length > 0 ? trimmed : null;
-  });
+const optionalText = z.string().nullish();
 
+function cleanNullableString(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Raw Site schema — optional fields are `.nullish()` and never defaulted to "N/A".
+ */
 export const SiteSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   commodity: z.string().min(1),
-  // Accept any non-empty string so unknown commodity_group values fall back safely instead of crashing
+  // Any non-empty string accepted so unknown commodity_group values fall back safely in UI styling
   commodity_group: z.string().min(1),
-  deposit_type: nullableString,
-  status: nullableString,
+  deposit_type: optionalText,
+  status: optionalText,
   province: z.string().min(1),
-  district: nullableString,
+  district: optionalText,
   lat: z.number().finite().min(20).max(40),
   lon: z.number().finite().min(58).max(80),
-  location_precision: z.enum(['exact', 'area']).default('area'),
-  tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(3),
-  verified: z.boolean().default(false),
-  data_origin: z.enum(['usgs', 'curated']).default('usgs'),
-  summary: nullableString,
-  source_name: nullableString,
-  source_url: nullableString,
-  analyses_available: z.boolean().default(false),
+  location_precision: z.enum(['exact', 'area']).nullish(),
+  tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullish(),
+  verified: z.boolean().nullish(),
+  data_origin: z.enum(['usgs', 'curated']).nullish(),
+  summary: optionalText,
+  source_name: optionalText,
+  source_url: optionalText,
+  analyses_available: z.boolean().nullish(),
 });
-export type Site = z.infer<typeof SiteSchema>;
+export type RawSite = z.infer<typeof SiteSchema>;
+
+/**
+ * Normalized Site returned to the UI:
+ * - Required Contract v4 fields have safe defaults per Section 1.3 (tier=3, verified=false, location_precision="area", analyses_available=false).
+ * - Optional fields are explicitly `string | null` (never undefined, never "N/A").
+ */
+export interface Site {
+  id: string;
+  name: string;
+  commodity: string;
+  commodity_group: string;
+  deposit_type: string | null;
+  status: string | null;
+  province: string;
+  district: string | null;
+  lat: number;
+  lon: number;
+  location_precision: 'exact' | 'area';
+  tier: 1 | 2 | 3;
+  verified: boolean;
+  data_origin: 'usgs' | 'curated';
+  summary: string | null;
+  source_name: string | null;
+  source_url: string | null;
+  analyses_available: boolean;
+}
+
+export function normalizeSite(raw: unknown): Site | null {
+  const parsed = SiteSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const d = parsed.data;
+  return {
+    id: d.id,
+    name: d.name,
+    commodity: d.commodity,
+    commodity_group: d.commodity_group,
+    deposit_type: cleanNullableString(d.deposit_type),
+    status: cleanNullableString(d.status),
+    province: d.province,
+    district: cleanNullableString(d.district),
+    lat: d.lat,
+    lon: d.lon,
+    location_precision: d.location_precision ?? 'area',
+    tier: d.tier ?? 3,
+    verified: d.verified ?? false,
+    data_origin: d.data_origin ?? 'usgs',
+    summary: cleanNullableString(d.summary),
+    source_name: cleanNullableString(d.source_name),
+    source_url: cleanNullableString(d.source_url),
+    analyses_available: d.analyses_available ?? false,
+  };
+}
 
 export const OverlayBoundsSchema = z.object({
   south: z.number().finite(),
@@ -166,7 +225,7 @@ export type AnalysisOverlay = z.infer<typeof OverlaySchema>;
 
 export const AnalysisResultSchema = z.object({
   analysis_id: z.string().min(1),
-  site_id: nullableString,
+  site_id: optionalText.transform(cleanNullableString),
   lat: z.number().finite(),
   lon: z.number().finite(),
   analysis_type: z.enum(ALLOWED_ANALYSIS_TYPES),
@@ -176,9 +235,9 @@ export const AnalysisResultSchema = z.object({
     .nullish()
     .transform((v) => v ?? {}),
   overlay: OverlaySchema.nullish().transform((v) => v ?? null),
-  explanation: nullableString,
+  explanation: optionalText.transform(cleanNullableString),
   cached: z.boolean().nullish().transform((v) => v ?? false),
-  created_at: nullableString,
+  created_at: optionalText.transform(cleanNullableString),
 });
 export type AnalysisResult = z.infer<typeof AnalysisResultSchema>;
 
@@ -202,9 +261,16 @@ export type AnalysisRequest = SiteAnalysisRequest | PointAnalysisRequest;
 
 export const ChatSourceSchema = z.object({
   source_name: z.string().min(1),
-  source_url: nullableString,
+  source_url: optionalText.transform(cleanNullableString),
 });
 export type ChatSource = z.infer<typeof ChatSourceSchema>;
+
+export const ChatRequestSchema = z.object({
+  session_id: z.string().min(1),
+  site_id: z.string().min(1).nullable(),
+  message: z.string().min(1),
+});
+export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
 export const ChatResponseSchema = z.object({
   session_id: z.string().min(1),
@@ -221,22 +287,14 @@ export const ChatResponseSchema = z.object({
       const valid: AnalysisResult[] = [];
       for (const item of items) {
         const parsed = AnalysisResultSchema.safeParse(item);
-        if (parsed.success) {
-          valid.push(parsed.data);
-        }
+        if (parsed.success) valid.push(parsed.data);
       }
       return valid;
     }),
-  // Optional: only shown if the backend explicitly includes a model string; never hardcoded.
-  model: nullableString.optional(),
+  // Optional: displayed only if the backend returns it; never hardcoded.
+  model: optionalText.transform(cleanNullableString),
 });
 export type ChatResponse = z.infer<typeof ChatResponseSchema>;
-
-export interface ChatRequest {
-  session_id: string;
-  site_id: string | null;
-  message: string;
-}
 
 export const HealthResponseSchema = z.object({
   status: z.string(),
@@ -249,21 +307,33 @@ export const ApiErrorBodySchema = z.object({
 });
 export type ApiErrorBody = z.infer<typeof ApiErrorBodySchema>;
 
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: ApiErrorCode;
+
+  constructor(message: string, status: number, code: ApiErrorCode) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
 export interface SafeParseListResult<T> {
   items: T[];
   skippedCount: number;
 }
 
 export function parseSitesSafely(raw: unknown): SafeParseListResult<Site> {
-  if (!Array.isArray(raw)) {
-    return { items: [], skippedCount: 0 };
-  }
+  const list = Array.isArray(raw) ? raw : null;
+  if (!list) return { items: [], skippedCount: 0 };
+
   const items: Site[] = [];
   let skippedCount = 0;
-  for (const row of raw) {
-    const parsed = SiteSchema.safeParse(row);
-    if (parsed.success) {
-      items.push(parsed.data);
+  for (const row of list) {
+    const normalized = normalizeSite(row);
+    if (normalized) {
+      items.push(normalized);
     } else {
       skippedCount += 1;
     }
@@ -272,9 +342,8 @@ export function parseSitesSafely(raw: unknown): SafeParseListResult<Site> {
 }
 
 export function parseAnalysesSafely(raw: unknown): SafeParseListResult<AnalysisResult> {
-  if (!Array.isArray(raw)) {
-    return { items: [], skippedCount: 0 };
-  }
+  if (!Array.isArray(raw)) return { items: [], skippedCount: 0 };
+
   const items: AnalysisResult[] = [];
   let skippedCount = 0;
   for (const row of raw) {

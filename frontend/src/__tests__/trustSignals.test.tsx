@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { Site } from '../types/contract';
-import { DetailsTab } from '../components/inspector/DetailsTab';
-import { VerifiedBadge } from '../components/common/Badges';
+import { DetailsTab } from '../features/inspector/DetailsTab';
+import { VerifiedBadge } from '../components/ui/Badges';
 
 const unverifiedAreaSite: Site = {
   id: 'neelum-valley-ruby',

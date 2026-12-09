@@ -1,5 +1,6 @@
 import { Compass, Download, Search, Wifi, WifiOff, X } from 'lucide-react';
-import type { HealthStatus } from '../../services/dataAdapter';
+import type { HealthStatus } from '../../api/dataSource';
+import { HealthIndicator } from '../../features/health/HealthIndicator';
 import { useAppStore } from '../../store/useAppStore';
 
 interface TopBarProps {
@@ -15,8 +16,6 @@ export function TopBar({ health, totalCount, filteredCount, onExportBrief }: Top
   const dataMode = useAppStore((s) => s.dataMode);
   const setDataMode = useAppStore((s) => s.setDataMode);
   const selectedSiteId = useAppStore((s) => s.selectedSiteId);
-
-  const isLiveOnline = dataMode === 'live' && health?.online === true;
 
   return (
     <header className="no-print flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-800/90 bg-[#0b1120] px-4">
@@ -34,22 +33,7 @@ export function TopBar({ health, totalCount, filteredCount, onExportBrief }: Top
               Pakistan Mineral Explorer
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <span>System Status:</span>
-            <span
-              data-testid="health-indicator"
-              className={`inline-flex items-center gap-1 font-medium ${
-                isLiveOnline ? 'text-emerald-400' : 'text-amber-300'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isLiveOnline ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-              {health?.message ?? (dataMode === 'offline' ? 'Offline Demo Mode' : 'Checking...')}
-            </span>
-          </div>
+          <HealthIndicator health={health} dataMode={dataMode} />
         </div>
       </div>
 

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { SCREENING_DISCLAIMER, type Site } from '../types/contract';
-import { AnalysisTab } from '../components/inspector/AnalysisTab';
-import { ChatTab } from '../components/inspector/ChatTab';
+import { AnalysisTab } from '../features/inspector/AnalysisTab';
+import { ChatTab } from '../features/chat/ChatTab';
 
 const tier1NoAnalysisSite: Site = {
   id: 'tier1-no-analysis',

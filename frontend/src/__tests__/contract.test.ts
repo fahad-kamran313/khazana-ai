@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import mockSites from '../../public/demo-data/sites.json';
+import mockAnalyses from '../../public/demo-data/analyses.json';
 import {
   DEFAULT_RADIUS_KM,
+  normalizeSite,
   parseAnalysesSafely,
   parseSitesSafely,
 } from '../types/contract';
@@ -12,53 +15,95 @@ import {
   FALLBACK_COMMODITY_GROUP_STYLE,
   getCommodityGroupStyle,
 } from '../lib/commodityStyles';
+import { parseOfflineAnalysesManifest } from '../api/offlineManifest';
 
-describe('Contract v4 zod safeParse & null-safety', () => {
-  it('parses valid site with null optional fields and skips malformed rows without crashing', () => {
-    const raw = [
-      {
-        id: 'neelum-ruby',
-        name: 'Neelum Valley Ruby',
-        commodity: 'ruby',
-        commodity_group: 'gemstone',
-        deposit_type: null,
-        status: null,
-        province: 'Azad Kashmir',
-        district: null,
-        lat: 34.598,
-        lon: 73.908,
-        location_precision: 'area',
-        tier: 3,
-        verified: false,
-        data_origin: 'usgs',
-        summary: null,
-        source_name: null,
-        source_url: null,
-        analyses_available: false,
-      },
-      {
-        // Bad record: missing id & invalid lat
-        name: 'Broken Row',
-        lat: 'not-a-number',
-      },
-    ];
+describe('Contract v4 zod schemas & normalizer edge cases', () => {
+  it('parses all 8 mock edge-case sites without throwing and never bakes N/A into schema', () => {
+    const result = parseSitesSafely(mockSites);
+    expect(result.items).toHaveLength(8);
+    expect(result.skippedCount).toBe(0);
 
-    const result = parseSitesSafely(raw);
-    expect(result.items).toHaveLength(1);
-    expect(result.skippedCount).toBe(1);
-    expect(result.items[0]?.deposit_type).toBeNull();
-    expect(result.items[0]?.summary).toBeNull();
-    expect(result.items[0]?.verified).toBe(false);
+    for (const site of result.items) {
+      expect(site.verified).toBe(false);
+      expect(site.source_name).toBe('MOCK - replace');
+      expect(site.deposit_type).not.toBe('N/A');
+      expect(site.summary).not.toBe('N/A');
+      expect(site.district).not.toBe('N/A');
+    }
+
+    // Specific required edge cases present in mock bundle
+    const areaSite = result.items.find((s) => s.id === 'mock-area-precision');
+    expect(areaSite?.location_precision).toBe('area');
+
+    const noAnalysisSite = result.items.find((s) => s.id === 'mock-no-analyses');
+    expect(noAnalysisSite?.tier).toBe(1);
+    expect(noAnalysisSite?.analyses_available).toBe(false);
+
+    const missingOpt = result.items.find((s) => s.id === 'mock-missing-optionals');
+    expect(missingOpt?.deposit_type).toBeNull();
+    expect(missingOpt?.district).toBeNull();
+    expect(missingOpt?.summary).toBeNull();
+    expect(missingOpt?.source_url).toBeNull();
+
+    const unknownGroup = result.items.find((s) => s.id === 'mock-unknown-group');
+    expect(unknownGroup?.commodity_group).toBe('other_test');
+    expect(getCommodityGroupStyle(unknownGroup?.commodity_group).color).toBe(
+      FALLBACK_COMMODITY_GROUP_STYLE.color,
+    );
   });
 
-  it('provides a safe fallback style for unknown commodity_group values', () => {
-    const unknown = getCommodityGroupStyle('exotic_mineral');
-    expect(unknown.color).toBe(FALLBACK_COMMODITY_GROUP_STYLE.color);
-    expect(getCommodityGroupStyle('metal').color).toBe('#f97316');
-    expect(getCommodityGroupStyle('gemstone').color).toBe('#e879f9');
+  it('normalizes missing optional fields to null and skips malformed rows without crashing', () => {
+    const normalized = normalizeSite({
+      id: 'minimal-site',
+      name: 'Minimal Site',
+      commodity: 'iron',
+      commodity_group: 'metal',
+      province: 'Punjab',
+      lat: 31.7,
+      lon: 72.9,
+    });
+    expect(normalized).not.toBeNull();
+    expect(normalized?.deposit_type).toBeNull();
+    expect(normalized?.status).toBeNull();
+    expect(normalized?.district).toBeNull();
+    expect(normalized?.summary).toBeNull();
+    expect(normalized?.tier).toBe(3);
+    expect(normalized?.verified).toBe(false);
+    expect(normalized?.location_precision).toBe('area');
+    expect(normalized?.analyses_available).toBe(false);
+
+    const bad = normalizeSite({ name: 'Broken Row', lat: 'not-a-number' });
+    expect(bad).toBeNull();
+
+    const mixed = parseSitesSafely([
+      {
+        id: 'ok-1',
+        name: 'OK Site',
+        commodity: 'salt',
+        commodity_group: 'industrial',
+        province: 'Punjab',
+        lat: 32.6,
+        lon: 73.0,
+      },
+      { id: '', lat: 999 },
+    ]);
+    expect(mixed.items).toHaveLength(1);
+    expect(mixed.skippedCount).toBe(1);
   });
 
-  it('converts lat/lon and overlay bounds to MapLibre [lon, lat] order', () => {
+  it('parses keyed offline analyses.json and resolves relative PNG paths', () => {
+    const keyed = parseOfflineAnalysesManifest(mockAnalyses);
+    const clay = keyed['mock-chagai-porphyry']?.clay_alteration;
+    expect(clay).toBeDefined();
+    expect(clay?.overlay?.image_url).toBe('/demo-data/overlays/clay_alteration.png');
+    expect(clay?.radius_km).toBe(DEFAULT_RADIUS_KM);
+
+    const nullOverlay = keyed['mock-salt-range']?.terrain;
+    expect(nullOverlay).toBeDefined();
+    expect(nullOverlay?.overlay).toBeNull();
+  });
+
+  it('converts lat/lon and overlay bounds to MapLibre [lon, lat] order and handles null overlay arrays', () => {
     expect(toMapLibreLngLat({ lat: 29.152, lon: 62.054 })).toEqual([62.054, 29.152]);
     expect(
       boundsToMapLibreCoordinates({ south: 29.0, west: 61.9, north: 29.3, east: 62.2 }),
@@ -68,10 +113,7 @@ describe('Contract v4 zod safeParse & null-safety', () => {
       [62.2, 29.0],
       [61.9, 29.0],
     ]);
-  });
 
-  it('handles analysis results when overlay is null and preserves default radius 10', () => {
-    expect(DEFAULT_RADIUS_KM).toBe(10);
     const parsed = parseAnalysesSafely([
       {
         analysis_id: 'a-1',

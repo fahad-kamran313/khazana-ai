@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { ExternalLink, Layers, Loader2, Send, Sparkles } from 'lucide-react';
-import type { AnalysisResult, Site } from '../../types/contract';
+import { ApiError, type AnalysisResult, type Site } from '../../types/contract';
 import { sanitizeExternalUrl } from '../../lib/formatters';
-import { ApiClientError } from '../../services/apiClient';
 import { useAppStore, type ChatMessageEntry } from '../../store/useAppStore';
-import { ErrorBanner } from '../common/ErrorBanner';
+import { ErrorBanner } from '../../components/ui/ErrorBanner';
 
 const EMPTY_MESSAGES: ChatMessageEntry[] = [];
 
@@ -33,7 +32,7 @@ export function ChatTab({
   const threadKey = site?.id ?? '__global__';
   const messages = useAppStore((s) => s.chatByKey[threadKey] ?? EMPTY_MESSAGES);
 
-  const errorObj = error instanceof ApiClientError ? error : null;
+  const errorObj = error instanceof ApiError ? error : null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

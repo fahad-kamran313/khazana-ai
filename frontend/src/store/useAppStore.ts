@@ -6,7 +6,7 @@ import {
   type ChatSource,
   type RadiusKm,
 } from '../types/contract';
-import { getInitialDataMode, type DataMode } from '../services/dataAdapter';
+import { getInitialDataMode, type DataMode } from '../config/env';
 
 export type InspectorTab = 'details' | 'chat' | 'analysis' | 'brief';
 
@@ -77,7 +77,7 @@ export const useAppStore = create<AppState>((set) => ({
   selectedProvince: null,
   selectedTiers: [],
 
-  selectedSiteId: 'reko-diq',
+  selectedSiteId: 'mock-chagai-porphyry',
   unmappedPoint: null,
   activeTab: 'details',
 

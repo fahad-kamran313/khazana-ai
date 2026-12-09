@@ -1,12 +1,11 @@
 import { FileText, Layers, MapPin, MessageSquare, Printer, X } from 'lucide-react';
-import type { AnalysisResult, AnalysisType, RadiusKm, Site } from '../../types/contract';
-import { ApiClientError } from '../../services/apiClient';
+import { ApiError, type AnalysisResult, type AnalysisType, type RadiusKm, type Site } from '../../types/contract';
 import { useAppStore, type InspectorTab, type UnmappedPoint } from '../../store/useAppStore';
-import { CommodityGroupBadge, TierBadge, VerifiedBadge } from '../common/Badges';
-import { ErrorBanner } from '../common/ErrorBanner';
+import { CommodityGroupBadge, TierBadge, VerifiedBadge } from '../../components/ui/Badges';
+import { ErrorBanner } from '../../components/ui/ErrorBanner';
+import { BriefTab } from '../brief/BriefTab';
+import { ChatTab } from '../chat/ChatTab';
 import { AnalysisTab } from './AnalysisTab';
-import { BriefTab } from './BriefTab';
-import { ChatTab } from './ChatTab';
 import { DetailsTab } from './DetailsTab';
 
 interface RightInspectorProps {
@@ -52,7 +51,7 @@ export function RightInspector({
   const selectSite = useAppStore((s) => s.selectSite);
   const setUnmappedPoint = useAppStore((s) => s.setUnmappedPoint);
 
-  const siteErrObj = siteError instanceof ApiClientError ? siteError : null;
+  const siteErrObj = siteError instanceof ApiError ? siteError : null;
 
   return (
     <aside

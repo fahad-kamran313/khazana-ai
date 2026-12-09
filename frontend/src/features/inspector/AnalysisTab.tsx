@@ -2,6 +2,7 @@ import { AlertTriangle, Layers, Loader2, Play } from 'lucide-react';
 import {
   ALLOWED_ANALYSIS_TYPES,
   ALLOWED_RADII_KM,
+  ApiError,
   type AnalysisResult,
   type AnalysisType,
   type RadiusKm,
@@ -13,10 +14,9 @@ import {
   formatMetricValue,
 } from '../../lib/formatters';
 import { formatCoordinates } from '../../lib/coordinates';
-import { ApiClientError } from '../../services/apiClient';
 import { useAppStore, type UnmappedPoint } from '../../store/useAppStore';
-import { ErrorBanner } from '../common/ErrorBanner';
-import { ScreeningDisclaimer } from '../common/ScreeningDisclaimer';
+import { ErrorBanner } from '../../components/ui/ErrorBanner';
+import { ScreeningDisclaimer } from '../../components/ui/ScreeningDisclaimer';
 
 interface AnalysisTabProps {
   site: Site | null;
@@ -57,7 +57,7 @@ export function AnalysisTab({
       ? activeResult
       : cachedAnalyses.find((a) => a.analysis_type === activeAnalysisType) ?? null;
 
-  const errorObj = error instanceof ApiClientError ? error : null;
+  const errorObj = error instanceof ApiError ? error : null;
 
   const handleSelectType = (type: AnalysisType) => {
     setActiveAnalysisType(type);
