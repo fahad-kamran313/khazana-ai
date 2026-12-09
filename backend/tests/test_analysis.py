@@ -276,6 +276,41 @@ def test_unknown_site_returns_404_without_calling_earth_engine(monkeypatch):
     assert ee_calls == []
 
 
+def test_missing_coordinates_site_returns_422_without_calling_earth_engine(monkeypatch):
+    site_without_coords = {
+        "id": "PK003",
+        "name": "Mock Nokkundi (No Coords)",
+        "lat": None,
+        "lon": None,
+    }
+    mock_db = MockSupabaseClient(sites=[site_without_coords])
+    ee_calls = []
+
+    def fake_compute(**kwargs):
+        ee_calls.append(kwargs)
+        raise AssertionError("Earth Engine should not be called when site coordinates are null")
+
+    monkeypatch.setattr(main, "supabase", mock_db)
+    monkeypatch.setattr(main, "compute_terrain_analysis", fake_compute)
+
+    client = TestClient(main.app)
+    res = client.post(
+        "/analysis",
+        json={
+            "site_id": "PK003",
+            "lat": None,
+            "lon": None,
+            "analysis_type": "terrain",
+            "radius_km": 10,
+        },
+    )
+
+    assert res.status_code == 422
+    assert res.json()["code"] == "INVALID_INPUT"
+    assert "coordinates" in res.json()["error"].lower()
+    assert ee_calls == []
+
+
 @pytest.mark.parametrize(
     "analysis_type,fn_attr,expected_keys,with_overlay",
     [

@@ -101,9 +101,12 @@ def run_site_analysis(
 
     site = site_result.data[0]
     if site.get("lat") is None or site.get("lon") is None:
-        return 500, {
-            "error": "Site coordinates are missing in database",
-            "code": "INTERNAL_ERROR",
+        return 422, {
+            "error": (
+                "Satellite analysis is unavailable because this site does not have "
+                "confirmed coordinates yet."
+            ),
+            "code": "INVALID_INPUT",
         }
 
     lat = float(site["lat"])
