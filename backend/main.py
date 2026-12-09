@@ -7,9 +7,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, model_validator
 
-from analysis_service import run_site_terrain_analysis
+from analysis_service import run_site_analysis
 from database import settings, supabase
-from earth_engine import compute_terrain_analysis
+from earth_engine import (
+    compute_clay_alteration_analysis,
+    compute_iron_oxide_analysis,
+    compute_ndvi_analysis,
+    compute_regional_anomaly_analysis,
+    compute_terrain_analysis,
+)
 
 app = FastAPI(title="Khazana AI")
 app.add_middleware(
@@ -182,18 +188,6 @@ class AnalysisRequest(BaseModel):
 
 @app.post("/analysis")
 def create_analysis(payload: AnalysisRequest):
-    if payload.analysis_type != "terrain":
-        return JSONResponse(
-            status_code=503,
-            content={
-                "error": (
-                    f"Analysis type '{payload.analysis_type}' is not implemented yet; "
-                    "only 'terrain' is available in this milestone."
-                ),
-                "code": "ANALYSIS_FAILED",
-            },
-        )
-
     if payload.site_id is None:
         return JSONResponse(
             status_code=503,
@@ -206,16 +200,24 @@ def create_analysis(payload: AnalysisRequest):
             },
         )
 
+    compute_map = {
+        "terrain": compute_terrain_analysis,
+        "iron_oxide": compute_iron_oxide_analysis,
+        "clay_alteration": compute_clay_alteration_analysis,
+        "ndvi": compute_ndvi_analysis,
+        "regional_anomaly": compute_regional_anomaly_analysis,
+    }
     overlay_bucket = (
         settings.get("SUPABASE_OVERLAY_BUCKET")
         or os.environ.get("SUPABASE_OVERLAY_BUCKET")
         or None
     )
-    status_code, body = run_site_terrain_analysis(
+    status_code, body = run_site_analysis(
         supabase,
         site_id=payload.site_id,
+        analysis_type=payload.analysis_type,
         radius_km=payload.radius_km,
-        compute_fn=compute_terrain_analysis,
+        compute_fn=compute_map[payload.analysis_type],
         overlay_bucket=overlay_bucket,
     )
     if status_code != 200:

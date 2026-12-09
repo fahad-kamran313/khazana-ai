@@ -2,8 +2,9 @@ import logging
 from typing import Callable
 
 from earth_engine import (
-    TERRAIN_DATE_RANGE,
+    ANALYSIS_DATE_RANGES,
     EarthEngineError,
+    compute_analysis,
     compute_terrain_analysis,
 )
 
@@ -70,15 +71,23 @@ def make_overlay_uploader(
     return _upload
 
 
-def run_site_terrain_analysis(
+def run_site_analysis(
     supabase_client,
     *,
     site_id: str,
+    analysis_type: str,
     radius_km: int,
-    compute_fn: Callable[..., dict] = compute_terrain_analysis,
+    compute_fn: Callable[..., dict] | None = None,
     overlay_bucket: str | None = None,
 ) -> tuple[int, dict]:
-    """Check Supabase cache for a site's terrain analysis; compute and store on miss."""
+    """Check Supabase cache for a site's analysis; compute and store on miss."""
+    date_range = ANALYSIS_DATE_RANGES.get(analysis_type)
+    if date_range is None:
+        return 422, {
+            "error": f"Unsupported analysis_type: {analysis_type}",
+            "code": "INVALID_INPUT",
+        }
+
     site_result = (
         supabase_client.table("mineral_sites")
         .select("id,name,lat,lon")
@@ -106,9 +115,9 @@ def run_site_terrain_analysis(
         .eq("site_id", site_id)
         .eq("lat", lat)
         .eq("lon", lon)
-        .eq("analysis_type", "terrain")
+        .eq("analysis_type", analysis_type)
         .eq("radius_km", radius_km)
-        .eq("date_range", TERRAIN_DATE_RANGE)
+        .eq("date_range", date_range)
         .limit(1)
         .execute()
     )
@@ -117,8 +126,9 @@ def run_site_terrain_analysis(
         return 200, format_analysis_row(cached_result.data[0], cached=True)
 
     uploader = make_overlay_uploader(supabase_client, overlay_bucket)
+    runner = compute_fn or (lambda **kw: compute_analysis(analysis_type, **kw))
     try:
-        computed = compute_fn(
+        computed = runner(
             lat=lat,
             lon=lon,
             radius_km=radius_km,
@@ -134,7 +144,7 @@ def run_site_terrain_analysis(
         "site_id": site_id,
         "lat": lat,
         "lon": lon,
-        "analysis_type": "terrain",
+        "analysis_type": analysis_type,
         "radius_km": radius_km,
         "date_range": computed["date_range"],
         "numbers": computed["numbers"],
@@ -160,3 +170,22 @@ def run_site_terrain_analysis(
         }
 
     return 200, format_analysis_row(saved_result.data[0], cached=False)
+
+
+def run_site_terrain_analysis(
+    supabase_client,
+    *,
+    site_id: str,
+    radius_km: int,
+    compute_fn: Callable[..., dict] = compute_terrain_analysis,
+    overlay_bucket: str | None = None,
+) -> tuple[int, dict]:
+    """Backward-compatible wrapper for terrain-only site analysis."""
+    return run_site_analysis(
+        supabase_client,
+        site_id=site_id,
+        analysis_type="terrain",
+        radius_km=radius_km,
+        compute_fn=compute_fn,
+        overlay_bucket=overlay_bucket,
+    )
