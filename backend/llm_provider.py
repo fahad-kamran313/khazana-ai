@@ -38,6 +38,7 @@ class LLMResponse:
     text: str
     tool_calls: list[ToolCall] = field(default_factory=list)
     stop_reason: str = "end_turn"
+    raw_content: Any = None
 
 
 def get_llm_setting(key: str, default: str | None = None) -> str | None:
@@ -261,6 +262,9 @@ def _to_gemini_contents(messages: list[dict[str, Any]]) -> list[genai_types.Cont
                 )
             )
         elif role == "assistant_tool_calls":
+            if isinstance(msg.get("raw_content"), genai_types.Content):
+                converted.append(msg["raw_content"])
+                continue
             parts: list[genai_types.Part] = []
             if msg.get("text"):
                 parts.append(genai_types.Part.from_text(text=msg["text"]))
@@ -373,9 +377,11 @@ class GeminiProvider(LLMProvider):
         tool_calls: list[ToolCall] = []
 
         candidates = getattr(response, "candidates", None) or []
+        raw_model_content = None
         parts = []
         if candidates and getattr(candidates[0], "content", None):
-            parts = getattr(candidates[0].content, "parts", None) or []
+            raw_model_content = candidates[0].content
+            parts = getattr(raw_model_content, "parts", None) or []
 
         for idx, part in enumerate(parts):
             fn_call = getattr(part, "function_call", None)
@@ -403,6 +409,7 @@ class GeminiProvider(LLMProvider):
             text="\n".join(text_parts).strip(),
             tool_calls=tool_calls,
             stop_reason=stop_reason,
+            raw_content=raw_model_content,
         )
 
 
