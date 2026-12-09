@@ -6,8 +6,8 @@ test('single-screen geospatial dashboard renders cleanly at 1440x900 in offline 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  // Wait for default mock site to load
-  await expect(page.getByRole('heading', { name: /Chagai Porphyry \(Mock\)/i })).toBeVisible();
+  // Wait for default curated site (PK001 Reko Diq) to load
+  await expect(page.getByRole('heading', { name: /Reko Diq/i })).toBeVisible();
   await expect(page.getByTestId('health-indicator')).toBeVisible();
   await expect(page.getByTestId('pakistan-map')).toBeVisible();
 

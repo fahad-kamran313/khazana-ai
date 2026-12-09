@@ -77,7 +77,7 @@ export const useAppStore = create<AppState>((set) => ({
   selectedProvince: null,
   selectedTiers: [],
 
-  selectedSiteId: 'mock-chagai-porphyry',
+  selectedSiteId: 'PK001',
   unmappedPoint: null,
   activeTab: 'details',
 

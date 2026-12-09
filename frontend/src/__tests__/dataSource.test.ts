@@ -77,7 +77,7 @@ describe('DataSource adapter error mapping & mode switching', () => {
     expect(sites).toHaveLength(8);
 
     const analysis = await bundle.runAnalysis({
-      site_id: 'mock-chagai-porphyry',
+      site_id: 'PK001',
       lat: null,
       lon: null,
       analysis_type: 'clay_alteration',
