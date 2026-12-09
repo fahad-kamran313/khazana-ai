@@ -28,7 +28,7 @@ def format_analysis_row(row: dict, *, cached: bool) -> dict:
         if image_url
         else None
     )
-    return {
+    formatted = {
         "analysis_id": row["id"],
         "site_id": row["site_id"],
         "lat": row["lat"],
@@ -41,6 +41,9 @@ def format_analysis_row(row: dict, *, cached: bool) -> dict:
         "cached": cached,
         "created_at": row["created_at"],
     }
+    if row.get("locality_id") is not None:
+        formatted["locality_id"] = row["locality_id"]
+    return formatted
 
 
 def make_overlay_uploader(
@@ -77,10 +80,11 @@ def run_site_analysis(
     site_id: str,
     analysis_type: str,
     radius_km: int,
+    locality_id: str | None = None,
     compute_fn: Callable[..., dict] | None = None,
     overlay_bucket: str | None = None,
 ) -> tuple[int, dict]:
-    """Check Supabase cache for a site's analysis; compute and store on miss."""
+    """Check Supabase cache for a site's (or locality's) analysis; compute and store on miss."""
     date_range = ANALYSIS_DATE_RANGES.get(analysis_type)
     if date_range is None:
         return 422, {
@@ -100,21 +104,52 @@ def run_site_analysis(
         return 404, {"error": "Site not found", "code": "SITE_NOT_FOUND"}
 
     site = site_result.data[0]
-    if site.get("lat") is None or site.get("lon") is None:
-        return 422, {
-            "error": (
-                "Satellite analysis is unavailable because this site does not have "
-                "confirmed coordinates yet."
-            ),
-            "code": "INVALID_INPUT",
-        }
+    target_name = site.get("name")
 
-    lat = float(site["lat"])
-    lon = float(site["lon"])
+    if locality_id is not None:
+        loc_result = (
+            supabase_client.table("mineral_localities")
+            .select("id,site_id,name,lat,lon")
+            .eq("id", locality_id)
+            .eq("site_id", site_id)
+            .limit(1)
+            .execute()
+        )
+        if not loc_result.data:
+            return 404, {"error": "Locality not found for site", "code": "SITE_NOT_FOUND"}
+        locality = loc_result.data[0]
+        if locality.get("lat") is None or locality.get("lon") is None:
+            return 422, {
+                "error": (
+                    "Satellite analysis is unavailable because this locality does not have "
+                    "confirmed coordinates yet."
+                ),
+                "code": "INVALID_INPUT",
+            }
+        lat = float(locality["lat"])
+        lon = float(locality["lon"])
+        if locality.get("name"):
+            target_name = f"{site.get('name')} ({locality['name']})" if site.get("name") else locality["name"]
+    else:
+        if site.get("lat") is None or site.get("lon") is None:
+            return 422, {
+                "error": (
+                    "Satellite analysis is unavailable because this site does not have "
+                    "confirmed coordinates yet."
+                ),
+                "code": "INVALID_INPUT",
+            }
+        lat = float(site["lat"])
+        lon = float(site["lon"])
 
+    select_cols = (
+        f"{ANALYSIS_SELECT_COLUMNS},locality_id"
+        if locality_id is not None
+        else ANALYSIS_SELECT_COLUMNS
+    )
     cached_result = (
         supabase_client.table("analyses")
-        .select(ANALYSIS_SELECT_COLUMNS)
+        .select(select_cols)
         .eq("site_id", site_id)
         .eq("lat", lat)
         .eq("lon", lon)
@@ -130,15 +165,19 @@ def run_site_analysis(
 
     uploader = make_overlay_uploader(supabase_client, overlay_bucket)
     runner = compute_fn or (lambda **kw: compute_analysis(analysis_type, **kw))
+    compute_kwargs = {
+        "lat": lat,
+        "lon": lon,
+        "radius_km": radius_km,
+        "site_id": site_id,
+        "site_name": target_name,
+        "overlay_uploader": uploader,
+    }
+    if locality_id is not None:
+        compute_kwargs["locality_id"] = locality_id
+
     try:
-        computed = runner(
-            lat=lat,
-            lon=lon,
-            radius_km=radius_km,
-            site_id=site_id,
-            site_name=site.get("name"),
-            overlay_uploader=uploader,
-        )
+        computed = runner(**compute_kwargs)
     except EarthEngineError as exc:
         return 503, {"error": str(exc), "code": "ANALYSIS_FAILED"}
 
@@ -156,6 +195,8 @@ def run_site_analysis(
         "legend": overlay["legend"] if overlay else None,
         "explanation": computed["explanation"],
     }
+    if locality_id is not None:
+        row_to_store["locality_id"] = locality_id
 
     saved_result = (
         supabase_client.table("analyses")

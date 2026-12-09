@@ -155,6 +155,7 @@ def get_site_analyses(site_id: str):
 
 class AnalysisRequest(BaseModel):
     site_id: str | None = None
+    locality_id: str | None = None
     lat: float | None = None
     lon: float | None = None
     analysis_type: Literal[
@@ -171,6 +172,14 @@ class AnalysisRequest(BaseModel):
             raise ValueError("Provide either site_id or lat/lon, not both")
         if not has_site and not has_coords:
             raise ValueError("Provide either site_id or both lat and lon")
+
+        if self.locality_id is not None:
+            cleaned_loc = self.locality_id.strip()
+            if not cleaned_loc:
+                raise ValueError("locality_id must not be empty when provided")
+            if not has_site:
+                raise ValueError("locality_id requires site_id")
+            self.locality_id = cleaned_loc
 
         if has_site:
             cleaned = self.site_id.strip()
@@ -219,6 +228,7 @@ def create_analysis(payload: AnalysisRequest):
         site_id=payload.site_id,
         analysis_type=payload.analysis_type,
         radius_km=payload.radius_km,
+        locality_id=payload.locality_id,
         compute_fn=compute_map[payload.analysis_type],
         overlay_bucket=overlay_bucket,
     )

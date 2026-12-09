@@ -363,6 +363,17 @@ def build_regional_anomaly_explanation(
     )
 
 
+def _overlay_storage_path(
+    site_id: str,
+    analysis_type: str,
+    radius_km: int,
+    locality_id: str | None = None,
+) -> str:
+    if locality_id:
+        return f"{site_id}/{locality_id}_{analysis_type}_{radius_km}km.png"
+    return f"{site_id}/{analysis_type}_{radius_km}km.png"
+
+
 def compute_terrain_analysis(
     *,
     lat: float,
@@ -370,6 +381,7 @@ def compute_terrain_analysis(
     radius_km: int,
     site_id: str,
     site_name: str | None = None,
+    locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
 ) -> dict:
     """Compute SRTM terrain metrics (elevation mean/max, slope mean) via Google Earth Engine."""
@@ -421,7 +433,7 @@ def compute_terrain_analysis(
             image=dem,
             region=region,
             vis_params={"min": min_vis, "max": max_vis, "palette": TERRAIN_PALETTE},
-            storage_path=f"{site_id}/terrain_{radius_km}km.png",
+            storage_path=_overlay_storage_path(site_id, "terrain", radius_km, locality_id),
             legend={"label": "Elevation (m)", "min": min_vis, "max": max_vis},
             overlay_uploader=overlay_uploader,
         )
@@ -441,6 +453,7 @@ def compute_iron_oxide_analysis(
     radius_km: int,
     site_id: str,
     site_name: str | None = None,
+    locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
 ) -> dict:
     """Compute Sentinel-2 ferric iron-oxide ratio (B4/B2) and regional percentile."""
@@ -508,7 +521,7 @@ def compute_iron_oxide_analysis(
             image=iron,
             region=local_region,
             vis_params={"min": 0.8, "max": 2.5, "palette": MINERAL_PALETTE},
-            storage_path=f"{site_id}/iron_oxide_{radius_km}km.png",
+            storage_path=_overlay_storage_path(site_id, "iron_oxide", radius_km, locality_id),
             legend={"label": "Iron oxide index (B4/B2)", "min": 0.8, "max": 2.5},
             overlay_uploader=overlay_uploader,
         )
@@ -528,6 +541,7 @@ def compute_clay_alteration_analysis(
     radius_km: int,
     site_id: str,
     site_name: str | None = None,
+    locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
 ) -> dict:
     """Compute Sentinel-2 SWIR clay/hydroxyl alteration ratio (B11/B12) and regional percentile."""
@@ -595,7 +609,7 @@ def compute_clay_alteration_analysis(
             image=clay,
             region=local_region,
             vis_params={"min": 0.8, "max": 2.2, "palette": MINERAL_PALETTE},
-            storage_path=f"{site_id}/clay_alteration_{radius_km}km.png",
+            storage_path=_overlay_storage_path(site_id, "clay_alteration", radius_km, locality_id),
             legend={"label": "Clay alteration index (B11/B12)", "min": 0.8, "max": 2.2},
             overlay_uploader=overlay_uploader,
         )
@@ -615,6 +629,7 @@ def compute_ndvi_analysis(
     radius_km: int,
     site_id: str,
     site_name: str | None = None,
+    locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
 ) -> dict:
     """Compute cloud-masked Sentinel-2 NDVI mean and vegetated fraction (NDVI > 0.2)."""
@@ -662,7 +677,7 @@ def compute_ndvi_analysis(
             image=ndvi,
             region=local_region,
             vis_params={"min": -0.2, "max": 0.8, "palette": NDVI_PALETTE},
-            storage_path=f"{site_id}/ndvi_{radius_km}km.png",
+            storage_path=_overlay_storage_path(site_id, "ndvi", radius_km, locality_id),
             legend={"label": "NDVI", "min": -0.2, "max": 0.8},
             overlay_uploader=overlay_uploader,
         )
@@ -682,6 +697,7 @@ def compute_regional_anomaly_analysis(
     radius_km: int,
     site_id: str,
     site_name: str | None = None,
+    locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
 ) -> dict:
     """Compute regional spectral alteration anomaly z-score and regional percentile."""
@@ -769,7 +785,7 @@ def compute_regional_anomaly_analysis(
             image=z_image,
             region=local_region,
             vis_params={"min": -2.0, "max": 3.0, "palette": MINERAL_PALETTE},
-            storage_path=f"{site_id}/regional_anomaly_{radius_km}km.png",
+            storage_path=_overlay_storage_path(site_id, "regional_anomaly", radius_km, locality_id),
             legend={"label": "Regional alteration z-score", "min": -2.0, "max": 3.0},
             overlay_uploader=overlay_uploader,
         )
