@@ -45,10 +45,39 @@ const OUTSIDE_MASK_SOURCE_ID = 'pakistan-outside-mask-source';
 const OVERLAY_SOURCE_ID = 'satellite-overlay-source';
 const OVERLAY_LAYER_ID = 'satellite-overlay-layer';
 const UNMAPPED_POINT_SOURCE_ID = 'unmapped-point-source';
-const PAKISTAN_MAX_BOUNDS: [[number, number], [number, number]] = [
-  [58.2, 22.0],
-  [81.2, 38.6],
+const PAKISTAN_BOUNDS: [[number, number], [number, number]] = [
+  [60.87, 23.69],
+  [77.84, 37.09],
 ];
+const PAKISTAN_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [52.0, 18.0],
+  [88.0, 41.5],
+];
+
+// Smart label anchor per site so nearby deposits (e.g., Reko Diq & Saindak, Khewra & Kalabagh) never overlap
+const SITE_LABEL_PLACEMENT: Record<
+  string,
+  { anchor: maplibregl.PositionAnchor; offset: [number, number] }
+> = {
+  PK001: { anchor: 'left', offset: [11, 2] },
+  PK002: { anchor: 'right', offset: [-11, -2] },
+  PK004: { anchor: 'top', offset: [0, 11] },
+  PK006: { anchor: 'top', offset: [0, 11] },
+  PK007: { anchor: 'left', offset: [11, 0] },
+  PK008: { anchor: 'right', offset: [-11, 0] },
+  PK009: { anchor: 'top', offset: [0, 11] },
+  PK010: { anchor: 'bottom', offset: [0, -11] },
+};
+
+function getViewportPadding(inspectorOpen: boolean, filterPopupOpen: boolean): maplibregl.PaddingOptions {
+  const isXl = typeof window !== 'undefined' && window.innerWidth >= 1280;
+  return {
+    top: 126,
+    bottom: 92,
+    left: filterPopupOpen ? 352 : 68,
+    right: inspectorOpen ? (isXl ? 452 : 404) : 68,
+  };
+}
 
 function computeFeatureBbox(geom: GeoJSON.Geometry): [[number, number], [number, number]] | null {
   let minLon = Infinity;
@@ -118,10 +147,15 @@ export function PakistanMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const siteLabelMarkersRef = useRef<maplibregl.Marker[]>([]);
   const provinceBoundsRef = useRef<Record<string, [[number, number], [number, number]]>>({});
   const hoveredProvinceIdRef = useRef<number | null>(null);
   const hasMountedSiteRef = useRef(false);
   const pinInspectModeRef = useRef(false);
+  const inspectorOpenRef = useRef(inspectorOpen);
+  const filterPopupOpenRef = useRef(filterPopupOpen);
+  inspectorOpenRef.current = inspectorOpen;
+  filterPopupOpenRef.current = filterPopupOpen;
 
   const [mapReady, setMapReady] = useState(false);
   const [mapInitError, setMapInitError] = useState<string | null>(null);
@@ -199,10 +233,9 @@ export function PakistanMap({
             },
           ],
         },
-        // Offset center slightly east so full Pakistan sits framed cleanly beside right inspector
-        center: [70.2, 30.2],
+        center: PAKISTAN_CENTER_LNGLAT,
         zoom: PAKISTAN_DEFAULT_ZOOM,
-        minZoom: 4.8,
+        minZoom: 3.6,
         maxZoom: 16,
         maxBounds: PAKISTAN_MAX_BOUNDS,
         pitch: 0,
@@ -350,13 +383,13 @@ export function PakistanMap({
                 layout: {
                   'text-field': ['get', 'short_label'],
                   'text-font': ['Open Sans Regular'],
-                  'text-size': 11.5,
-                  'text-letter-spacing': 0.08,
+                  'text-size': 10,
+                  'text-letter-spacing': 0.12,
                 },
                 paint: {
-                  'text-color': '#f4f4f5',
-                  'text-halo-color': 'rgba(13, 18, 15, 0.88)',
-                  'text-halo-width': 2.0,
+                  'text-color': 'rgba(212, 212, 216, 0.58)',
+                  'text-halo-color': 'rgba(13, 18, 15, 0.85)',
+                  'text-halo-width': 1.5,
                 },
               });
 
@@ -484,28 +517,6 @@ export function PakistanMap({
               'circle-stroke-color': '#ffffff',
             },
           });
-
-          // Layer E: Crisp mine name labels
-          map.addLayer({
-            id: 'site-name-labels',
-            type: 'symbol',
-            source: SITES_SOURCE_ID,
-            filter: ['!', ['has', 'point_count']],
-            layout: {
-              'text-field': ['get', 'name'],
-              'text-font': ['Open Sans Regular'],
-              'text-size': ['case', ['==', ['get', 'selected'], true], 12.5, 11.2],
-              'text-offset': [0, 1.45],
-              'text-anchor': 'top',
-              'text-allow-overlap': false,
-              'text-optional': true,
-            },
-            paint: {
-              'text-color': '#ffffff',
-              'text-halo-color': 'rgba(13, 18, 15, 0.92)',
-              'text-halo-width': 2.2,
-            },
-          });
         }
 
         // 4. Unmapped point ring
@@ -557,12 +568,11 @@ export function PakistanMap({
         };
 
         map.on('click', 'site-pins', handleSelectFeature);
-        map.on('click', 'site-name-labels', handleSelectFeature);
 
         map.on('click', (e) => {
           if (!pinInspectModeRef.current) return;
           const hit = map.queryRenderedFeatures(e.point, {
-            layers: ['site-pins', 'site-name-labels', 'site-clusters'],
+            layers: ['site-pins', 'site-clusters'],
           });
           if (hit.length > 0) return;
 
@@ -603,6 +613,13 @@ export function PakistanMap({
           hoverPopup.remove();
         });
 
+        // Fit full Pakistan + Kashmir centered inside the unobstructed viewport
+        map.fitBounds(PAKISTAN_BOUNDS, {
+          padding: getViewportPadding(inspectorOpenRef.current, filterPopupOpenRef.current),
+          duration: 0,
+          maxZoom: 6.2,
+        });
+
         setMapReady(true);
       });
     } catch (err) {
@@ -612,6 +629,8 @@ export function PakistanMap({
     }
 
     return () => {
+      for (const m of siteLabelMarkersRef.current) m.remove();
+      siteLabelMarkersRef.current = [];
       popupRef.current?.remove();
       mapRef.current?.remove();
       mapRef.current = null;
@@ -646,7 +665,74 @@ export function PakistanMap({
     if (source) {
       source.setData(buildSitesGeoJson(sites, selectedSiteId));
     }
-  }, [sites, selectedSiteId, mapReady]);
+
+    // Render crisp, theme-matched site name labels directly on the map
+    for (const marker of siteLabelMarkersRef.current) {
+      marker.remove();
+    }
+    siteLabelMarkersRef.current = [];
+
+    const nextMarkers: maplibregl.Marker[] = [];
+    for (const site of sites) {
+      if (!hasSiteCoordinates(site)) continue;
+      const isSelected = site.id === selectedSiteId;
+      const style = getCommodityGroupStyle(site.commodity_group);
+      const placement = SITE_LABEL_PLACEMENT[site.id] ?? {
+        anchor: 'top' as maplibregl.PositionAnchor,
+        offset: [0, 11] as [number, number],
+      };
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = isSelected
+        ? 'khazana-site-label khazana-site-label--selected'
+        : 'khazana-site-label';
+      btn.title = `${site.name} (${site.id})`;
+
+      const dot = document.createElement('span');
+      dot.className = 'khazana-site-label-dot';
+      dot.style.backgroundColor = style.color;
+
+      const text = document.createElement('span');
+      text.textContent = site.name;
+
+      btn.appendChild(dot);
+      btn.appendChild(text);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        selectSite(site.id);
+      });
+
+      const marker = new maplibregl.Marker({
+        element: btn,
+        anchor: placement.anchor,
+        offset: placement.offset,
+      })
+        .setLngLat(toMapLibreLngLat({ lat: site.lat, lon: site.lon }))
+        .addTo(map);
+      nextMarkers.push(marker);
+    }
+    siteLabelMarkersRef.current = nextMarkers;
+  }, [sites, selectedSiteId, mapReady, selectSite]);
+
+  // Smoothly re-center map when left filter popup or right inspector toggles
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (!selectedSite && !selectedProvince) {
+      map.fitBounds(PAKISTAN_BOUNDS, {
+        padding: getViewportPadding(inspectorOpen, filterPopupOpen),
+        duration: 420,
+        maxZoom: 6.2,
+      });
+    } else {
+      map.easeTo({
+        padding: getViewportPadding(inspectorOpen, filterPopupOpen),
+        duration: 380,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inspectorOpen, filterPopupOpen, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -673,7 +759,17 @@ export function PakistanMap({
 
     const bbox = provinceBoundsRef.current[target];
     if (bbox) {
-      map.fitBounds(bbox, { padding: 60, duration: 850, maxZoom: 7.6 });
+      const vp = getViewportPadding(inspectorOpenRef.current, filterPopupOpenRef.current);
+      map.fitBounds(bbox, {
+        padding: {
+          top: (vp.top ?? 0) + 24,
+          bottom: (vp.bottom ?? 0) + 24,
+          left: (vp.left ?? 0) + 24,
+          right: (vp.right ?? 0) + 24,
+        },
+        duration: 850,
+        maxZoom: 7.6,
+      });
     }
   }, [selectedProvince, mapReady]);
 
@@ -705,11 +801,10 @@ export function PakistanMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || mapResetToken === 0) return;
-    map.flyTo({
-      center: PAKISTAN_CENTER_LNGLAT,
-      zoom: PAKISTAN_DEFAULT_ZOOM,
-      speed: 1.2,
-      essential: true,
+    map.fitBounds(PAKISTAN_BOUNDS, {
+      padding: getViewportPadding(inspectorOpenRef.current, filterPopupOpenRef.current),
+      duration: 750,
+      maxZoom: 6.2,
     });
   }, [mapResetToken, mapReady]);
 
@@ -721,10 +816,12 @@ export function PakistanMap({
       hasMountedSiteRef.current = true;
       return;
     }
+    const padding = getViewportPadding(inspectorOpenRef.current, filterPopupOpenRef.current);
     if (hasSiteCoordinates(selectedSite)) {
       map.flyTo({
         center: toMapLibreLngLat({ lat: selectedSite.lat, lon: selectedSite.lon }),
         zoom: Math.max(map.getZoom(), 9.4),
+        padding,
         speed: 1.15,
         curve: 1.35,
         essential: true,
@@ -735,6 +832,7 @@ export function PakistanMap({
       map.flyTo({
         center: toMapLibreLngLat({ lat: activeOverlay.lat, lon: activeOverlay.lon }),
         zoom: 10.0,
+        padding,
         speed: 1.15,
         curve: 1.35,
         essential: true,
@@ -788,11 +886,10 @@ export function PakistanMap({
   const handleZoomIn = () => mapRef.current?.zoomIn({ duration: 260 });
   const handleZoomOut = () => mapRef.current?.zoomOut({ duration: 260 });
   const handleResetView = () =>
-    mapRef.current?.flyTo({
-      center: PAKISTAN_CENTER_LNGLAT,
-      zoom: PAKISTAN_DEFAULT_ZOOM,
-      speed: 1.2,
-      essential: true,
+    mapRef.current?.fitBounds(PAKISTAN_BOUNDS, {
+      padding: getViewportPadding(inspectorOpenRef.current, filterPopupOpenRef.current),
+      duration: 750,
+      maxZoom: 6.2,
     });
 
   const selectedRegionLabel = selectedSite

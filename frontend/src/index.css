@@ -151,6 +151,44 @@ input[type='checkbox'].khazana-checkbox:checked::after {
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
+/* Crisp Obsidian-Emerald Site Name Labels on Map */
+.khazana-site-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(13, 18, 15, 0.86);
+  color: #f4f6f4;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  padding: 2.5px 7.5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.khazana-site-label:hover {
+  background: rgba(20, 30, 24, 0.95);
+  border-color: rgba(93, 192, 117, 0.55);
+  color: #ffffff;
+}
+.khazana-site-label--selected {
+  background: rgba(20, 42, 28, 0.94);
+  border-color: rgba(93, 192, 117, 0.85);
+  color: #ffffff;
+}
+.khazana-site-label-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
 /* Tactile Glass Hover Tooltip */
 .khazana-map-popup .maplibregl-popup-content {
   background: rgba(14, 20, 16, 0.9);
