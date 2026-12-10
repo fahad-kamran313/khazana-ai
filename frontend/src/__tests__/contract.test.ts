@@ -3,6 +3,7 @@ import demoSites from '../../public/demo-data/sites.json';
 import demoAnalyses from '../../public/demo-data/analyses.json';
 import {
   DEFAULT_RADIUS_KM,
+  hasSiteCoordinates,
   normalizeSite,
   parseAnalysesSafely,
   parseSitesSafely,
@@ -18,11 +19,20 @@ import {
 import { parseOfflineAnalysesManifest } from '../api/offlineManifest';
 
 describe('Contract v4 zod schemas & normalizer with real data/processed/ sites', () => {
-  it('parses synced curated sites from mineral_sites_import_preview.json and safely skips null-coordinate rows', () => {
+  it('parses all 59 synced sites including PK003 and PK005 with nullable lat/lon', () => {
     const result = parseSitesSafely(demoSites);
-    // 10 curated sites total in mineral_sites_import_preview.json: 8 with valid lat/lon, 2 (PK003, PK005) with null lat/lon
-    expect(result.items).toHaveLength(8);
-    expect(result.skippedCount).toBe(2);
+    expect(result.items).toHaveLength(59);
+    expect(result.skippedCount).toBe(0);
+
+    const mapped = result.items.filter(hasSiteCoordinates);
+    expect(mapped).toHaveLength(57);
+
+    const nokkundi = result.items.find((s) => s.id === 'PK003');
+    const muslimBagh = result.items.find((s) => s.id === 'PK005');
+    expect(nokkundi?.lat).toBeNull();
+    expect(nokkundi?.lon).toBeNull();
+    expect(muslimBagh?.lat).toBeNull();
+    expect(muslimBagh?.lon).toBeNull();
 
     const rekoDiq = result.items.find((s) => s.id === 'PK001');
     expect(rekoDiq?.name).toBe('Reko Diq');

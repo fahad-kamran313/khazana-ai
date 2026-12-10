@@ -1,5 +1,5 @@
 import { ExternalLink, FileText, Layers, MessageSquare, ShieldCheck } from 'lucide-react';
-import type { Site } from '../../types/contract';
+import { hasSiteCoordinates, type Site } from '../../types/contract';
 import { formatCoordinates } from '../../lib/coordinates';
 import {
   formatCommodity,
@@ -24,7 +24,13 @@ export function DetailsTab({ site }: DetailsTabProps) {
     { label: 'Status', value: formatStatus(site.status) },
     { label: 'Province', value: site.province },
     { label: 'District', value: formatNullableText(site.district) },
-    { label: 'Coordinates', value: formatCoordinates(site.lat, site.lon), mono: true },
+    {
+      label: 'Coordinates',
+      value: hasSiteCoordinates(site)
+        ? formatCoordinates(site.lat, site.lon)
+        : 'Pending verification',
+      mono: hasSiteCoordinates(site),
+    },
     {
       label: 'Data Origin',
       value: site.data_origin === 'curated' ? 'Curated Record' : 'USGS Bulk Import',

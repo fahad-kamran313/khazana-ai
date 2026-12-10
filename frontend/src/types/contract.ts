@@ -136,8 +136,8 @@ export const SiteSchema = z.object({
   status: optionalText,
   province: z.string().min(1),
   district: optionalText,
-  lat: z.number().finite().min(20).max(40),
-  lon: z.number().finite().min(58).max(80),
+  lat: z.number().finite().min(20).max(40).nullish(),
+  lon: z.number().finite().min(58).max(80).nullish(),
   location_precision: z.enum(['exact', 'area']).nullish(),
   tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullish(),
   verified: z.boolean().nullish(),
@@ -163,8 +163,8 @@ export interface Site {
   status: string | null;
   province: string;
   district: string | null;
-  lat: number;
-  lon: number;
+  lat: number | null;
+  lon: number | null;
   location_precision: 'exact' | 'area';
   tier: 1 | 2 | 3;
   verified: boolean;
@@ -188,8 +188,8 @@ export function normalizeSite(raw: unknown): Site | null {
     status: cleanNullableString(d.status),
     province: d.province,
     district: cleanNullableString(d.district),
-    lat: d.lat,
-    lon: d.lon,
+    lat: d.lat ?? null,
+    lon: d.lon ?? null,
     location_precision: d.location_precision ?? 'area',
     tier: d.tier ?? 3,
     verified: d.verified ?? false,
@@ -199,6 +199,15 @@ export function normalizeSite(raw: unknown): Site | null {
     source_url: cleanNullableString(d.source_url),
     analyses_available: d.analyses_available ?? false,
   };
+}
+
+export function hasSiteCoordinates(site: Site): site is Site & { lat: number; lon: number } {
+  return (
+    typeof site.lat === 'number' &&
+    Number.isFinite(site.lat) &&
+    typeof site.lon === 'number' &&
+    Number.isFinite(site.lon)
+  );
 }
 
 export const OverlayBoundsSchema = z.object({
