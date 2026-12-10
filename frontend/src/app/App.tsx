@@ -12,6 +12,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { MapSearchEngine } from '../components/ui/MapSearchEngine';
 import { TopBar } from '../components/ui/TopBar';
 import { LeftFilterRail } from '../features/filters/LeftFilterRail';
 import { PakistanMap } from '../features/map/PakistanMap';
@@ -242,7 +243,6 @@ export function App() {
         <div className="pointer-events-auto">
           <TopBar
             health={healthQuery.data}
-            totalCount={allSites.length}
             filteredCount={filteredSites.length}
             isFilterOpen={isFilterPopupOpen}
             onToggleFilterPopup={() => setIsFilterPopupOpen((v) => !v)}
@@ -260,9 +260,9 @@ export function App() {
           ) : null}
         </div>
 
-        {/* Floating Body Workspace: Minimized/Pop-Up Filter Drawer (Left) + Floating Glass Inspector (Right) */}
+        {/* Floating Body Workspace: Left Filter Pop-Up | Center Dedicated Search Engine | Right Site Inspector */}
         <div className="flex min-h-0 flex-1 items-start justify-between gap-3 p-3 print:block print:p-0">
-          <div className="max-h-full">
+          <div className="max-h-full shrink-0">
             <ErrorBoundary panelName="Filter & Layer Pop-up">
               <LeftFilterRail
                 isOpen={isFilterPopupOpen}
@@ -275,7 +275,13 @@ export function App() {
             </ErrorBoundary>
           </div>
 
-          <div className="pointer-events-auto h-full print:h-auto">
+          <div className="min-w-0 flex-1 px-2">
+            <ErrorBoundary panelName="Search Engine">
+              <MapSearchEngine allSites={allSites} filteredSites={filteredSites} />
+            </ErrorBoundary>
+          </div>
+
+          <div className="pointer-events-auto h-full shrink-0 print:h-auto">
             <ErrorBoundary panelName="Site Inspector">
               <RightInspector
                 site={selectedSite}

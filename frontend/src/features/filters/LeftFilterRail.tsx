@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Eye, EyeOff, Layers, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Eye, EyeOff, Layers, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import {
   ALLOWED_ANALYSIS_TYPES,
   ALLOWED_COMMODITY_GROUPS,
@@ -43,7 +43,6 @@ export function LeftFilterRail({
   const selectedProvince = useAppStore((s) => s.selectedProvince);
   const selectedTiers = useAppStore((s) => s.selectedTiers);
   const searchQuery = useAppStore((s) => s.searchQuery);
-  const setSearchQuery = useAppStore((s) => s.setSearchQuery);
 
   const toggleCommodityGroup = useAppStore((s) => s.toggleCommodityGroup);
   const toggleCommodity = useAppStore((s) => s.toggleCommodity);
@@ -195,18 +194,6 @@ export function LeftFilterRail({
 
       {/* Scrollable Pop-Up Body */}
       <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5">
-        {/* Search inside pop-up for narrow viewports */}
-        <div className="relative flex items-center md:hidden">
-          <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-zinc-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${allSites.length} sites...`}
-            className="h-8 w-full rounded-xl border border-white/15 bg-black/40 pl-8 pr-3 text-xs text-white placeholder-zinc-400 focus:border-[#48A85A] focus:outline-none"
-          />
-        </div>
-
         {/* Commodity Group */}
         <section className="space-y-1.5">
           <div className="flex items-center justify-between">

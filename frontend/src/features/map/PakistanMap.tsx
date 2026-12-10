@@ -952,10 +952,10 @@ export function PakistanMap({
         <div ref={containerRef} data-testid="pakistan-map" className="h-full w-full" />
       )}
 
-      {/* Floating Glass Map Controls Dock — shifts left automatically when Right Inspector is open! */}
+      {/* Floating Glass Map Controls Dock — anchored bottom-right beside Right Inspector so top-center Search Engine has full breathing room */}
       <div
-        className={`absolute top-24 z-20 flex flex-col gap-2 transition-all duration-200 ${
-          inspectorOpen ? 'right-[372px] xl:right-[424px]' : 'right-4'
+        className={`absolute bottom-5 z-20 flex flex-col gap-2 transition-all duration-200 ${
+          inspectorOpen ? 'right-[372px] xl:right-[420px]' : 'right-4'
         }`}
       >
         <div className="khazana-glass flex flex-col overflow-hidden rounded-2xl">
