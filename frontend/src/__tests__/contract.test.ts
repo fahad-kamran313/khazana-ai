@@ -42,7 +42,8 @@ describe('Contract v4 zod schemas & normalizer with real data/processed/ sites',
     expect(rekoDiq?.commodity_group).toBe('metal');
     expect(rekoDiq?.location_precision).toBe('area');
     expect(rekoDiq?.verified).toBe(false);
-    expect(rekoDiq?.district).toBeNull();
+    expect(rekoDiq?.tier).toBe(1);
+    expect(rekoDiq?.district).toBe('Chagai');
     expect(rekoDiq?.status).toBeNull();
 
     // Never bakes "N/A" into optional fields

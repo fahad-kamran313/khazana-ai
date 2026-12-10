@@ -936,18 +936,25 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
             </>
           ) : selectedSite ? (
             <>
-              <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="font-semibold text-slate-100">{selectedSite.name}</span>
-              <span className="text-slate-500">·</span>
-              <span className="text-slate-300">{selectedRegionLabel}</span>
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <span className="shrink-0 font-semibold text-slate-100">{selectedSite.name}</span>
+              <span className="shrink-0 text-slate-500">·</span>
+              <span className="min-w-0 truncate text-slate-300">{selectedRegionLabel}</span>
               {hasSiteCoordinates(selectedSite) ? (
                 <>
-                  <span className="hidden text-slate-600 sm:inline">|</span>
-                  <span className="hidden font-mono text-[11px] text-slate-400 tabular-nums sm:inline">
+                  <span className="hidden shrink-0 text-slate-600 sm:inline">|</span>
+                  <span className="hidden shrink-0 font-mono text-[11px] text-slate-400 tabular-nums sm:inline">
                     {formatCoordinates(selectedSite.lat, selectedSite.lon, 2)}
                   </span>
                 </>
-              ) : null}
+              ) : (
+                <>
+                  <span className="hidden shrink-0 text-slate-600 sm:inline">|</span>
+                  <span className="hidden shrink-0 text-[11px] text-amber-300 sm:inline">
+                    Location not available
+                  </span>
+                </>
+              )}
             </>
           ) : (
             <>

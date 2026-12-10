@@ -74,7 +74,7 @@ export function BriefTab({ site, analyses, activeOverlay }: BriefTabProps) {
               {site.province} ·{' '}
               {hasSiteCoordinates(site)
                 ? formatCoordinates(site.lat, site.lon)
-                : 'Coordinates pending verification'}
+                : 'Location not available'}
             </p>
           </div>
           <div className="text-right text-[10px]">

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { SCREENING_DISCLAIMER, type Site } from '../types/contract';
 import { AnalysisTab } from '../features/inspector/AnalysisTab';
 import { ChatTab } from '../features/chat/ChatTab';
+import { useAppStore } from '../store/useAppStore';
 
 const tier1NoAnalysisSite: Site = {
   id: 'tier1-no-analysis',
@@ -77,7 +78,8 @@ describe('Contract v4 Analysis & Chat rules', () => {
     expect(screen.getByTestId('radius-25')).toBeInTheDocument();
   });
 
-  it('never hardcodes a model name in the Chat UI', () => {
+  it('shows "AI Geologist requires a live connection" notice in Offline Demo Mode and never hardcodes a model name', () => {
+    useAppStore.setState({ dataMode: 'offline' });
     render(
       <ChatTab
         site={tier3WithAnalysisSite}
@@ -88,6 +90,9 @@ describe('Contract v4 Analysis & Chat rules', () => {
       />,
     );
 
+    expect(screen.getByTestId('offline-chat-notice')).toHaveTextContent(
+      /AI Geologist requires a live connection/i,
+    );
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/claude|gemini|gpt-4/i);
   });

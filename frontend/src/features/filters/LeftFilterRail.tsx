@@ -330,7 +330,7 @@ export function LeftFilterRail({
           <section className="space-y-1.5 border-t border-slate-800/70 pt-3 pb-2">
             <div className="flex items-center justify-between">
               <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Coordinates Pending
+                Location Not Available
               </h3>
               <span className="font-mono text-[10px] text-slate-500 tabular-nums">
                 {unmappedSites.length}

@@ -3,11 +3,10 @@ import {
   parseSitesSafely,
   type AnalysisRequest,
   type AnalysisResult,
-  type ChatRequest,
   type ChatResponse,
   type Site,
 } from '../types/contract';
-import { ANALYSIS_TYPE_META, formatCommodity, formatMetricValue } from '../lib/formatters';
+import { ANALYSIS_TYPE_META } from '../lib/formatters';
 import type { DataSource, HealthStatus, SiteQueryFilters, SitesFetchResult } from './dataSource';
 import {
   OFFLINE_MANIFEST,
@@ -153,70 +152,12 @@ export class OfflineBundle implements DataSource {
     };
   }
 
-  async chat(request: ChatRequest): Promise<ChatResponse> {
-    const { items } = await this.loadSites();
-    const analysesMap = await this.loadAnalyses();
-    const site = request.site_id ? items.find((s) => s.id === request.site_id) ?? null : null;
-
-    if (!site) {
-      return {
-        session_id: request.session_id,
-        reply:
-          'Offline demo mode is active. Select a mineral site on the map so responses are grounded in its record and cached analyses. Screening Information Only — Not a Resource Estimate.',
-        sources: [],
-        analyses: [],
-        model: null,
-      };
-    }
-
-    const siteByType = analysesMap[site.id] ?? {};
-    const msgLower = request.message.toLowerCase();
-    let matchedAnalysis: AnalysisResult | undefined;
-    if (msgLower.includes('iron') || msgLower.includes('gossan')) {
-      matchedAnalysis = siteByType.iron_oxide;
-    } else if (msgLower.includes('terrain') || msgLower.includes('slope') || msgLower.includes('access')) {
-      matchedAnalysis = siteByType.terrain;
-    } else if (msgLower.includes('ndvi') || msgLower.includes('vegetation') || msgLower.includes('snow')) {
-      matchedAnalysis = siteByType.ndvi;
-    } else if (msgLower.includes('anomaly') || msgLower.includes('regional')) {
-      matchedAnalysis = siteByType.regional_anomaly;
-    } else if (msgLower.includes('clay') || msgLower.includes('alteration') || msgLower.includes('satellite')) {
-      matchedAnalysis = siteByType.clay_alteration;
-    }
-
-    const parts: string[] = [];
-    if (site.summary) {
-      parts.push(site.summary);
-    } else {
-      parts.push(
-        `${site.name} is listed as a ${formatCommodity(site.commodity)} record in ${site.province}${site.district ? ` (${site.district} District)` : ''}. No geological summary is recorded yet.`,
-      );
-    }
-
-    if (matchedAnalysis) {
-      const metrics = Object.entries(matchedAnalysis.numbers)
-        .map(([k, v]) => `${k}: ${formatMetricValue(k, v)}`)
-        .join(', ');
-      parts.push(
-        `Cached ${ANALYSIS_TYPE_META[matchedAnalysis.analysis_type].label} (${matchedAnalysis.radius_km} km): ${metrics}. ${matchedAnalysis.explanation ?? ''}`,
-      );
-    } else if (!site.analyses_available) {
-      parts.push('Satellite analysis is not available for this site.');
-    }
-
-    parts.push('Note: Offline demo response. Screening Information Only — Not a Resource Estimate.');
-
-    const sources = site.source_name
-      ? [{ source_name: site.source_name, source_url: site.source_url }]
-      : [];
-
-    return {
-      session_id: request.session_id,
-      reply: parts.join('\n\n'),
-      sources,
-      analyses: matchedAnalysis ? [matchedAnalysis] : [],
-      model: null,
-    };
+  async chat(): Promise<ChatResponse> {
+    throw new ApiError(
+      'AI Geologist requires a live connection.',
+      503,
+      'LLM_UNAVAILABLE',
+    );
   }
 }
 

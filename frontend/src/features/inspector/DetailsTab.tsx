@@ -70,10 +70,10 @@ export function DetailsTab({ site }: DetailsTabProps) {
               Operational Status
             </div>
             <div className="mt-1 text-sm font-bold text-slate-100">
-              {site.status ? formatStatus(site.status) : 'Pending verification'}
+              {formatStatus(site.status)}
             </div>
             <div className="mt-0.5 text-[10px] text-slate-400">
-              {site.status ? 'Recorded status' : 'Not yet set in database'}
+              {site.status ? 'Recorded status' : 'Status not specified in record'}
             </div>
           </div>
         </div>
@@ -130,8 +130,11 @@ export function DetailsTab({ site }: DetailsTabProps) {
               )}
             </button>
           ) : (
-            <span className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200">
-              Regional record (no point pin)
+            <span
+              data-testid="location-not-available"
+              className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200"
+            >
+              Location not available
             </span>
           )}
         </div>

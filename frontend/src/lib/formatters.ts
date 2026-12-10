@@ -110,8 +110,9 @@ export function formatNullableText(value: string | null | undefined, fallback = 
 }
 
 export function formatStatus(status: string | null | undefined): string {
-  if (!status) return 'Not recorded';
-  return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
+  if (!status || status.trim().length === 0) return 'Not specified';
+  const trimmed = status.trim();
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 }
 
 export function formatMetricKey(key: string): string {

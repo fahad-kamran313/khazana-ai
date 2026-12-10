@@ -23,8 +23,9 @@ test('single-screen geospatial dashboard renders cleanly at 1440x900 in offline 
 
   await page.getByTestId('tab-chat').click();
   await expect(page.getByText(/claude|gemini|gpt/i)).toHaveCount(0);
-  await page.getByRole('button', { name: /Explain clay alteration/i }).click();
-  await expect(page.getByText(/Cached Clay & Alteration Index/i)).toBeVisible();
+  await expect(page.getByTestId('offline-chat-notice')).toContainText(
+    'AI Geologist requires a live connection',
+  );
 
   // Capture 1440x900 screenshot on Chat tab (matching Design Image 3 layout)
   await page.waitForTimeout(800);

@@ -38,8 +38,27 @@ describe('Trust signals & null-safety in DetailsTab', () => {
     expect(screen.getByTestId('approximate-location-notice')).toHaveTextContent(
       /approximate location/i,
     );
+    expect(screen.getByText('Not specified')).toBeInTheDocument();
     const link = screen.getByTestId('site-source-link');
     expect(link).toHaveAttribute('href', 'https://mrdata.usgs.gov/');
     expect(document.body.textContent).not.toContain('null');
+  });
+
+  it('shows "Location not available" when lat and lon are null (PK003 / PK005)', () => {
+    render(
+      <DetailsTab
+        site={{
+          ...unverifiedAreaSite,
+          id: 'PK003',
+          name: 'Nokkundi',
+          lat: null,
+          lon: null,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('location-not-available')).toHaveTextContent(
+      'Location not available',
+    );
   });
 });
