@@ -20,16 +20,16 @@ export function TopBar({ health, totalCount, filteredCount, onExportBrief }: Top
   return (
     <header className="no-print flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-800/90 bg-[#0b1120] px-4">
       {/* Brand + Health */}
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2.5">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
           <Compass className="h-4 w-4" />
         </div>
-        <div className="min-w-0 leading-tight">
-          <div className="flex items-center gap-2">
+        <div className="leading-tight">
+          <div className="flex items-center gap-2 whitespace-nowrap">
             <span className="text-sm font-bold tracking-wide text-slate-100">
               KHAZANA <span className="text-emerald-400">AI</span>
             </span>
-            <span className="hidden text-xs text-slate-400 md:inline">
+            <span className="hidden text-xs text-slate-400 xl:inline">
               Pakistan Mineral Explorer
             </span>
           </div>

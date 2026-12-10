@@ -31,10 +31,14 @@ export function boundsToMapLibreCoordinates(bounds: OverlayBounds): MapLibreImag
   ];
 }
 
-export function formatCoordinates(lat: number, lon: number): string {
+export function formatCoordinates(lat: number, lon: number, decimals = 2): string {
   const latDir = lat >= 0 ? 'N' : 'S';
   const lonDir = lon >= 0 ? 'E' : 'W';
-  return `${Math.abs(lat).toFixed(3)}° ${latDir}, ${Math.abs(lon).toFixed(3)}° ${lonDir}`;
+  return `${Math.abs(lat).toFixed(decimals)}° ${latDir}, ${Math.abs(lon).toFixed(decimals)}° ${lonDir}`;
+}
+
+export function formatRawCoordinates(lat: number, lon: number): string {
+  return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
 }
 
 export function isWithinPakistanBounds(lat: number, lon: number): boolean {

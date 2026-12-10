@@ -19,20 +19,22 @@ import {
 import { parseOfflineAnalysesManifest } from '../api/offlineManifest';
 
 describe('Contract v4 zod schemas & normalizer with real data/processed/ sites', () => {
-  it('parses all 59 synced sites including PK003 and PK005 with nullable lat/lon', () => {
+  it('parses all 10 official demo/sites.json records including PK003 and PK005 with nullable lat/lon', () => {
     const result = parseSitesSafely(demoSites);
-    expect(result.items).toHaveLength(59);
+    expect(result.items).toHaveLength(10);
     expect(result.skippedCount).toBe(0);
 
     const mapped = result.items.filter(hasSiteCoordinates);
-    expect(mapped).toHaveLength(57);
+    expect(mapped).toHaveLength(8);
 
     const nokkundi = result.items.find((s) => s.id === 'PK003');
     const muslimBagh = result.items.find((s) => s.id === 'PK005');
     expect(nokkundi?.lat).toBeNull();
     expect(nokkundi?.lon).toBeNull();
+    expect(nokkundi?.analyses_available).toBe(false);
     expect(muslimBagh?.lat).toBeNull();
     expect(muslimBagh?.lon).toBeNull();
+    expect(muslimBagh?.analyses_available).toBe(true);
 
     const rekoDiq = result.items.find((s) => s.id === 'PK001');
     expect(rekoDiq?.name).toBe('Reko Diq');
@@ -79,12 +81,24 @@ describe('Contract v4 zod schemas & normalizer with real data/processed/ sites',
     expect(normalizeSite({ name: 'Broken Row', lat: 'not-a-number' })).toBeNull();
   });
 
-  it('parses keyed offline analyses.json for PK001 and resolves relative PNG paths', () => {
+  it('parses all 45 real Google Earth Engine analyses across 9 sites in demo/analyses.json', () => {
     const keyed = parseOfflineAnalysesManifest(demoAnalyses);
+    const siteIds = Object.keys(keyed);
+    expect(siteIds).toHaveLength(9);
+
+    let totalAnalyses = 0;
+    for (const id of siteIds) {
+      totalAnalyses += Object.keys(keyed[id] ?? {}).length;
+    }
+    expect(totalAnalyses).toBe(45);
+
     const clay = keyed.PK001?.clay_alteration;
     expect(clay).toBeDefined();
-    expect(clay?.overlay?.image_url).toBe('/demo-data/overlays/clay_alteration.png');
+    expect(clay?.overlay?.image_url).toBe('/demo-data/overlays/PK001_clay_alteration.png');
     expect(clay?.radius_km).toBe(DEFAULT_RADIUS_KM);
+
+    const mbClay = keyed.PK005?.clay_alteration;
+    expect(mbClay?.overlay?.image_url).toBe('/demo-data/overlays/PK005_clay_alteration.png');
   });
 
   it('converts lat/lon and overlay bounds to MapLibre [lon, lat] order and handles null overlay arrays', () => {

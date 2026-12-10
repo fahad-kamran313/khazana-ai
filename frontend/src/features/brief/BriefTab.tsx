@@ -6,12 +6,12 @@ import {
   type Site,
 } from '../../types/contract';
 import { formatCoordinates } from '../../lib/coordinates';
+import { resolveDepositKind } from '../../lib/curatedDepositMeta';
 import {
   ANALYSIS_TYPE_META,
   formatCommodity,
   formatMetricKey,
   formatMetricValue,
-  formatNullableText,
   formatStatus,
   sanitizeExternalUrl,
 } from '../../lib/formatters';
@@ -105,7 +105,7 @@ export function BriefTab({ site, analyses, activeOverlay }: BriefTabProps) {
           <div>
             <span className="text-slate-400 print:text-slate-500">Deposit Type: </span>
             <strong className="text-slate-100 print:text-slate-900">
-              {formatNullableText(site.deposit_type)}
+              {resolveDepositKind(site.id, site.deposit_type).label}
             </strong>
           </div>
           <div>

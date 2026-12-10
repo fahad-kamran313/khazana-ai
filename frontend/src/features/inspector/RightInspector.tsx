@@ -1,5 +1,6 @@
 import { FileText, Layers, MapPin, MessageSquare, Printer, X } from 'lucide-react';
 import { ApiError, type AnalysisResult, type AnalysisType, type RadiusKm, type Site } from '../../types/contract';
+import { CURATED_DEPOSIT_META } from '../../lib/curatedDepositMeta';
 import { useAppStore, type InspectorTab, type UnmappedPoint } from '../../store/useAppStore';
 import { CommodityGroupBadge, TierBadge, VerifiedBadge } from '../../components/ui/Badges';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
@@ -56,7 +57,7 @@ export function RightInspector({
   return (
     <aside
       aria-label="Site Inspector"
-      className="flex h-full w-[390px] shrink-0 flex-col border-l border-slate-800/90 bg-[#0b1120] text-slate-200 print:w-full print:border-none"
+      className="flex h-full w-[336px] shrink-0 flex-col border-l border-slate-800/90 bg-[#0b1120] text-slate-200 xl:w-[390px] print:w-full print:border-none"
     >
       {/* Inspector Header */}
       <div className="no-print border-b border-slate-800/90 px-4 py-3.5">
@@ -66,8 +67,8 @@ export function RightInspector({
               <div className="min-w-0">
                 <h1 className="truncate text-base font-bold text-slate-100">{site.name}</h1>
                 <p className="truncate text-xs text-slate-400">
-                  {site.district ? `${site.district} District, ` : ''}
-                  {site.province}
+                  {CURATED_DEPOSIT_META[site.id]?.regionHint ??
+                    (site.district ? `${site.district} District, ${site.province}` : site.province)}
                 </p>
               </div>
               <button

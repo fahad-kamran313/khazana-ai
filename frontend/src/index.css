@@ -114,6 +114,28 @@ input[type='checkbox'].khazana-checkbox:checked::after {
   margin-top: 2px;
 }
 
+@keyframes khazana-radar-pulse {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.khazana-pulse-ring {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.28);
+  border: 2px solid rgba(125, 211, 252, 0.85);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: khazana-radar-pulse 1.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
 /* Single-page printable Brief export */
 @media print {
   @page {

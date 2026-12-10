@@ -74,7 +74,7 @@ describe('DataSource adapter error mapping & mode switching', () => {
     });
 
     const { sites } = await bundle.getSites();
-    expect(sites).toHaveLength(59);
+    expect(sites).toHaveLength(10);
 
     const analysis = await bundle.runAnalysis({
       site_id: 'PK001',
@@ -83,7 +83,7 @@ describe('DataSource adapter error mapping & mode switching', () => {
       analysis_type: 'clay_alteration',
       radius_km: 10,
     });
-    expect(analysis.overlay?.image_url).toBe('/demo-data/overlays/clay_alteration.png');
+    expect(analysis.overlay?.image_url).toBe('/demo-data/overlays/PK001_clay_alteration.png');
 
     await expect(bundle.getSite('does-not-exist')).rejects.toMatchObject({
       code: 'SITE_NOT_FOUND',

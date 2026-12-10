@@ -1,9 +1,22 @@
-import { ExternalLink, FileText, Layers, MessageSquare, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Activity,
+  Check,
+  Copy,
+  ExternalLink,
+  FileText,
+  Gem,
+  Layers,
+  MapPin,
+  MessageSquare,
+  Pickaxe,
+  ShieldCheck,
+} from 'lucide-react';
 import { hasSiteCoordinates, type Site } from '../../types/contract';
-import { formatCoordinates } from '../../lib/coordinates';
+import { formatCoordinates, formatRawCoordinates } from '../../lib/coordinates';
+import { resolveDepositKind } from '../../lib/curatedDepositMeta';
 import {
   formatCommodity,
-  formatNullableText,
   formatStatus,
   sanitizeExternalUrl,
 } from '../../lib/formatters';
@@ -16,57 +29,119 @@ interface DetailsTabProps {
 
 export function DetailsTab({ site }: DetailsTabProps) {
   const setActiveTab = useAppStore((s) => s.setActiveTab);
-  const safeSourceUrl = sanitizeExternalUrl(site.source_url);
+  const [copied, setCopied] = useState(false);
 
-  const metadataRows: Array<{ label: string; value: string; mono?: boolean }> = [
-    { label: 'Commodity', value: formatCommodity(site.commodity) },
-    { label: 'Deposit Type', value: formatNullableText(site.deposit_type) },
-    { label: 'Status', value: formatStatus(site.status) },
-    { label: 'Province', value: site.province },
-    { label: 'District', value: formatNullableText(site.district) },
-    {
-      label: 'Coordinates',
-      value: hasSiteCoordinates(site)
-        ? formatCoordinates(site.lat, site.lon)
-        : 'Pending verification',
-      mono: hasSiteCoordinates(site),
-    },
-    {
-      label: 'Data Origin',
-      value: site.data_origin === 'curated' ? 'Curated Record' : 'USGS Bulk Import',
-    },
-    { label: 'Curation Tier', value: `Tier ${site.tier}` },
-  ];
+  const safeSourceUrl = sanitizeExternalUrl(site.source_url);
+  const depositInfo = resolveDepositKind(site.id, site.deposit_type);
+  const regionLabel =
+    depositInfo.meta?.regionHint ??
+    (site.district ? `${site.district} District, ${site.province}` : site.province);
+
+  const handleCopyCoords = () => {
+    if (!hasSiteCoordinates(site)) return;
+    const raw = formatRawCoordinates(site.lat, site.lon);
+    navigator.clipboard?.writeText(raw).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  };
 
   return (
-    <div className="space-y-4 p-4 text-xs text-slate-200">
-      {/* Approximate location notice when location_precision === "area" */}
-      {site.location_precision === 'area' ? <ApproximateLocationNotice /> : null}
-
-      {/* Metadata Grid */}
-      <section className="rounded-lg border border-slate-800 bg-[#0f172a]/80 p-3">
-        <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Site Record
-        </h3>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5">
-          {metadataRows.map((row) => (
-            <div key={row.label} className="min-w-0">
-              <dt className="text-[10px] uppercase tracking-wide text-slate-500">{row.label}</dt>
-              <dd
-                className={`mt-0.5 truncate text-xs font-medium text-slate-100 ${
-                  row.mono ? 'font-mono text-[11px] tabular-nums' : ''
-                }`}
-              >
-                {row.value}
-              </dd>
+    <div className="space-y-3.5 p-4 text-xs text-slate-200">
+      {/* Top Key Mine Snapshot: Commodity, Kind of Mine, Operational Status */}
+      <section className="space-y-2 rounded-lg border border-slate-800 bg-[#101826] p-3">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-md border border-slate-800/90 bg-[#0b111b] p-2.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <Gem className="h-3 w-3 text-amber-400" />
+              Primary Mineral
             </div>
-          ))}
-        </dl>
+            <div className="mt-1 text-sm font-bold text-slate-100">
+              {formatCommodity(site.commodity)}
+            </div>
+            <div className="mt-0.5 text-[10px] capitalize text-slate-400">
+              {site.commodity_group} group
+            </div>
+          </div>
+
+          <div className="rounded-md border border-slate-800/90 bg-[#0b111b] p-2.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <Activity className="h-3 w-3 text-emerald-400" />
+              Operational Status
+            </div>
+            <div className="mt-1 text-sm font-bold text-slate-100">
+              {site.status ? formatStatus(site.status) : 'Pending verification'}
+            </div>
+            <div className="mt-0.5 text-[10px] text-slate-400">
+              {site.status ? 'Recorded status' : 'Not yet set in database'}
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-md border border-slate-800/90 bg-[#0b111b] p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <Pickaxe className="h-3 w-3 text-sky-400" />
+              Deposit / Mine Type
+            </span>
+            {depositInfo.meta ? (
+              <span className="text-[10px] text-slate-400">
+                {depositInfo.meta.classificationConfidence}
+              </span>
+            ) : null}
+          </div>
+          <div className="mt-1 text-xs font-semibold text-slate-100">{depositInfo.label}</div>
+          {depositInfo.meta?.hostRockSetting ? (
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              <strong className="font-medium text-slate-300">Host Rock:</strong>{' '}
+              {depositInfo.meta.hostRockSetting}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Human-Friendly Location Card */}
+      <section className="space-y-2 rounded-lg border border-slate-800 bg-[#101826] p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <MapPin className="h-3 w-3 text-emerald-400" />
+              Location
+            </div>
+            <div className="text-xs font-semibold text-slate-100">{regionLabel}</div>
+            <div className="text-[11px] text-slate-400">
+              Province: <span className="text-slate-200">{site.province}</span>
+              {site.district ? ` · ${site.district} District` : ''}
+            </div>
+          </div>
+
+          {hasSiteCoordinates(site) ? (
+            <button
+              type="button"
+              onClick={handleCopyCoords}
+              title="Copy decimal coordinates"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded border border-slate-700 bg-[#0b111b] px-2 py-1 font-mono text-[10px] text-slate-300 tabular-nums hover:border-slate-600 hover:text-slate-100"
+            >
+              <span>{formatCoordinates(site.lat, site.lon, 2)}</span>
+              {copied ? (
+                <Check className="h-3 w-3 text-emerald-400" />
+              ) : (
+                <Copy className="h-3 w-3 text-slate-400" />
+              )}
+            </button>
+          ) : (
+            <span className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200">
+              Regional record (no point pin)
+            </span>
+          )}
+        </div>
+
+        {site.location_precision === 'area' ? <ApproximateLocationNotice /> : null}
       </section>
 
       {/* Geological Summary */}
-      <section className="rounded-lg border border-slate-800 bg-[#0f172a]/80 p-3">
-        <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <section className="rounded-lg border border-slate-800 bg-[#101826] p-3">
+        <h3 className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           <FileText className="h-3.5 w-3.5 text-emerald-400" />
           Geological Summary
         </h3>
@@ -80,8 +155,8 @@ export function DetailsTab({ site }: DetailsTabProps) {
       </section>
 
       {/* Source Citation */}
-      <section className="rounded-lg border border-slate-800 bg-[#0f172a]/80 p-3">
-        <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <section className="rounded-lg border border-slate-800 bg-[#101826] p-3">
+        <h3 className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5 text-sky-400" />
           Source Citation
         </h3>
@@ -115,14 +190,14 @@ export function DetailsTab({ site }: DetailsTabProps) {
       </section>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-2 pt-1">
+      <div className="grid grid-cols-2 gap-2 pt-0.5">
         <button
           type="button"
           onClick={() => setActiveTab('chat')}
           className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/90 px-3 py-2 text-xs font-medium text-slate-100 hover:bg-slate-700"
         >
           <MessageSquare className="h-3.5 w-3.5 text-emerald-400" />
-          Ask AI Geologist
+          Ask Geologist
         </button>
         <button
           type="button"
@@ -130,7 +205,7 @@ export function DetailsTab({ site }: DetailsTabProps) {
           className="inline-flex items-center justify-center gap-1.5 rounded-md border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
         >
           <Layers className="h-3.5 w-3.5 text-sky-400" />
-          Satellite Analysis
+          Satellite Layers
         </button>
       </div>
     </div>

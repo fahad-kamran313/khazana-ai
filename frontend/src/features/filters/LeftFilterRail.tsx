@@ -100,7 +100,7 @@ export function LeftFilterRail({
   return (
     <aside
       aria-label="Explore and Filter"
-      className="no-print flex h-full w-[264px] shrink-0 flex-col border-r border-slate-800/90 bg-[#0b111b] text-slate-200"
+      className="no-print flex h-full w-[236px] shrink-0 flex-col border-r border-slate-800/90 bg-[#0b111b] text-slate-200 xl:w-[264px]"
     >
       {/* Rail Header */}
       <div className="flex items-center justify-between border-b border-slate-800/80 px-3.5 py-2.5">
