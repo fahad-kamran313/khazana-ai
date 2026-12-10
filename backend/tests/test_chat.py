@@ -751,3 +751,21 @@ def test_gemini_provider_wrapper_formats_messages_and_maps_errors():
             max_tokens=200,
             timeout_seconds=5.0,
         )
+
+
+def test_clean_plain_text_strips_markdown_symbols():
+    from chat_service import _clean_plain_text
+
+    raw = (
+        "### Terrain & Access: Swat (PK010)\n\n"
+        "* **Topography:** Average elevation `1,132.3 m`.\n"
+        "---\n"
+        "* *Screening information only.*\n"
+    )
+    cleaned = _clean_plain_text(raw)
+    assert "###" not in cleaned
+    assert "**" not in cleaned
+    assert "`" not in cleaned
+    assert "---" not in cleaned
+    assert "- Topography: Average elevation 1,132.3 m." in cleaned
+    assert "- Screening information only." in cleaned
