@@ -12,15 +12,17 @@ export function HealthIndicator({ health, dataMode }: HealthIndicatorProps) {
   return (
     <span
       data-testid="health-indicator"
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${
         isLiveOnline
-          ? 'border-teal-200 bg-teal-50 text-teal-800'
-          : 'border-amber-200 bg-amber-50 text-amber-800'
+          ? 'border-[#48A85A]/45 bg-[#3E9B56]/20 text-emerald-200'
+          : 'border-amber-400/35 bg-amber-500/15 text-amber-200'
       }`}
     >
       <span
         className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-          isLiveOnline ? 'bg-teal-600' : 'bg-amber-500'
+          isLiveOnline
+            ? 'bg-[#5DC075] shadow-[0_0_8px_#5DC075]'
+            : 'bg-amber-400 shadow-[0_0_6px_#fbbf24]'
         }`}
       />
       <span className="truncate">

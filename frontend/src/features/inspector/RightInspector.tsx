@@ -63,23 +63,23 @@ export function RightInspector({
   return (
     <aside
       aria-label="Site Inspector"
-      className="flex h-full w-[344px] shrink-0 flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white text-stone-800 shadow-sm xl:w-[396px] print:w-full print:rounded-none print:border-none print:shadow-none"
+      className="khazana-glass flex h-full w-[348px] shrink-0 flex-col overflow-hidden rounded-2xl text-zinc-100 xl:w-[396px] print:w-full print:rounded-none print:border-none print:bg-white print:text-slate-900 print:shadow-none"
     >
-      {/* Inspector Header (Grid Atlas clean title + ID + trust badges) */}
-      <div className="no-print border-b border-stone-100 px-4 py-3.5">
+      {/* Inspector Header */}
+      <div className="no-print border-b border-white/10 px-4 py-3.5">
         {site ? (
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="truncate text-base font-semibold tracking-tight text-stone-900">
+                  <h1 className="truncate text-base font-bold tracking-tight text-white">
                     {site.name}
                   </h1>
-                  <span className="shrink-0 rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-stone-500">
+                  <span className="shrink-0 rounded-md border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-200">
                     {site.id}
                   </span>
                 </div>
-                <p className="truncate text-xs text-stone-500">
+                <p className="truncate text-xs text-zinc-400">
                   {CURATED_DEPOSIT_META[site.id]?.regionHint ??
                     (site.district ? `${site.district} District, ${site.province}` : site.province)}
                 </p>
@@ -88,7 +88,7 @@ export function RightInspector({
                 type="button"
                 onClick={() => selectSite(null)}
                 aria-label="Clear selected site"
-                className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                className="rounded-lg p-1 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -102,24 +102,22 @@ export function RightInspector({
         ) : unmappedPoint ? (
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-stone-900">
-                Unmapped Location
-              </h1>
-              <p className="text-xs text-stone-500">Click-anywhere satellite screening point</p>
+              <h1 className="text-base font-bold tracking-tight text-white">Unmapped Location</h1>
+              <p className="text-xs text-zinc-400">Click-anywhere satellite screening point</p>
             </div>
             <button
               type="button"
               onClick={() => setUnmappedPoint(null)}
               aria-label="Clear unmapped point"
-              className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+              className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2 py-1 text-stone-500">
-            <MapPin className="h-4 w-4 text-[#0f766e]" />
-            <span className="text-xs">Select a mineral site pin on the Pakistan map</span>
+          <div className="flex items-center gap-2 py-1 text-zinc-400">
+            <MapPin className="h-4 w-4 text-[#5DC075]" />
+            <span className="text-xs">Select an illuminated mineral site on the Pakistan map</span>
           </div>
         )}
       </div>
@@ -127,7 +125,7 @@ export function RightInspector({
       {/* 4-Tab Bar (Details, Chat, Analysis, Brief) */}
       <nav
         aria-label="Inspector Tabs"
-        className="no-print grid grid-cols-4 border-b border-stone-100 bg-white px-2 pt-1"
+        className="no-print grid grid-cols-4 border-b border-white/10 px-2 pt-1"
       >
         {TABS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
@@ -141,8 +139,8 @@ export function RightInspector({
               data-testid={`tab-${id}`}
               className={`flex items-center justify-center gap-1.5 border-b-2 py-2.5 text-xs font-medium transition-colors ${
                 isActive
-                  ? 'border-[#0f766e] font-semibold text-[#0f766e]'
-                  : 'border-transparent text-stone-500 hover:text-stone-800'
+                  ? 'border-[#5DC075] font-semibold text-[#5DC075]'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-100'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -171,7 +169,7 @@ export function RightInspector({
           site ? (
             <DetailsTab site={site} />
           ) : (
-            <div className="p-6 text-center text-xs text-stone-500">
+            <div className="p-6 text-center text-xs text-zinc-400">
               Select a site marker on the map to inspect verified metadata, summary, and source
               citations.
             </div>
@@ -201,7 +199,7 @@ export function RightInspector({
               onRunAnalysis={onRunAnalysis}
             />
           ) : (
-            <div className="p-6 text-center text-xs text-stone-500">
+            <div className="p-6 text-center text-xs text-zinc-400">
               Select a site marker or toggle custom point inspection on the map to view satellite
               screening analyses.
             </div>
@@ -212,7 +210,7 @@ export function RightInspector({
           site ? (
             <BriefTab site={site} analyses={cachedAnalyses} activeOverlay={activeOverlay} />
           ) : (
-            <div className="p-6 text-center text-xs text-stone-500">
+            <div className="p-6 text-center text-xs text-zinc-400">
               Select a site marker on the map to generate a 1-page printable screening brief.
             </div>
           )

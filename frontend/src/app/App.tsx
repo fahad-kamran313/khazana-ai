@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { AnalysisResult, AnalysisType, RadiusKm } from '../types/contract';
 import { getSessionId } from '../lib/session';
 import {
@@ -18,6 +18,8 @@ import { PakistanMap } from '../features/map/PakistanMap';
 import { RightInspector } from '../features/inspector/RightInspector';
 
 export function App() {
+  const [isFilterPopupOpen, setIsFilterPopupOpen] = useState(false);
+
   const searchQuery = useAppStore((s) => s.searchQuery);
   const selectedCommodityGroups = useAppStore((s) => s.selectedCommodityGroups);
   const selectedCommodities = useAppStore((s) => s.selectedCommodities);
@@ -46,7 +48,6 @@ export function App() {
 
   const allSites = useMemo(() => sitesQuery.data?.sites ?? [], [sitesQuery.data]);
 
-  // If the default selectedSiteId isn't in the loaded list (e.g. live vs mock), pick the first site
   useEffect(() => {
     if (allSites.length === 0 || !selectedSiteId) return;
     if (!allSites.some((s) => s.id === selectedSiteId)) {
@@ -219,59 +220,81 @@ export function App() {
     setActiveTab('brief');
   };
 
+  const inspectorVisible = true;
+
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F7F6F2] text-stone-900 print:h-auto print:overflow-visible print:bg-white">
-      <TopBar
-        health={healthQuery.data}
-        totalCount={allSites.length}
-        filteredCount={filteredSites.length}
-        onExportBrief={handleExportBrief}
-      />
-
-      {sitesQuery.isError ? (
-        <div className="no-print border-b border-stone-200 bg-white px-5 py-2">
-          <ErrorBanner
-            compact
-            message="Failed to load mineral sites. Switch to Offline Demo mode in the top bar or retry."
-            onRetry={() => sitesQuery.refetch()}
-          />
-        </div>
-      ) : null}
-
-      <div className="flex min-h-0 flex-1 gap-3 overflow-hidden p-3 print:block print:overflow-visible print:p-0">
-        <ErrorBoundary panelName="Filter & Layer Rail">
-          <LeftFilterRail
-            allSites={allSites}
-            filteredSites={filteredSites}
-            onSelectAnalysisLayer={handleSelectAnalysisLayer}
-          />
-        </ErrorBoundary>
-
+    <div className="relative h-screen w-screen overflow-hidden bg-[#0D120F] text-zinc-100 print:h-auto print:overflow-visible print:bg-white">
+      {/* Full-Bleed 2D Pakistan Map Canvas */}
+      <div className="no-print absolute inset-0 z-0">
         <ErrorBoundary panelName="Pakistan Map">
           <PakistanMap
             sites={filteredSites}
             selectedSite={selectedSite}
             activeOverlay={activeOverlay}
+            inspectorOpen={inspectorVisible}
+            filterPopupOpen={isFilterPopupOpen}
           />
         </ErrorBoundary>
+      </div>
 
-        <ErrorBoundary panelName="Site Inspector">
-          <RightInspector
-            site={selectedSite}
-            unmappedPoint={unmappedPoint}
-            siteError={siteDetailQuery.error}
-            cachedAnalyses={cachedAnalyses}
-            activeOverlay={activeOverlay}
-            isLoadingAnalyses={siteAnalysesQuery.isLoading}
-            isRunningAnalysis={runAnalysisMutation.isPending}
-            analysisError={runAnalysisMutation.error}
-            isSendingChat={sendChatMutation.isPending}
-            chatError={sendChatMutation.error}
-            onRunAnalysis={handleRunAnalysis}
-            onSendChat={handleSendChat}
-            onActivateOverlay={handleActivateOverlay}
+      {/* Floating Glass UI Chrome Overlay */}
+      <div className="pointer-events-none relative z-10 flex h-full w-full flex-col justify-between print:block print:h-auto">
+        <div className="pointer-events-auto">
+          <TopBar
+            health={healthQuery.data}
+            totalCount={allSites.length}
+            filteredCount={filteredSites.length}
+            isFilterOpen={isFilterPopupOpen}
+            onToggleFilterPopup={() => setIsFilterPopupOpen((v) => !v)}
+            onExportBrief={handleExportBrief}
           />
-        </ErrorBoundary>
+
+          {sitesQuery.isError ? (
+            <div className="no-print mx-3 mt-2">
+              <ErrorBanner
+                compact
+                message="Failed to load mineral sites. Switch to Offline Demo mode in the top bar or retry."
+                onRetry={() => sitesQuery.refetch()}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        {/* Floating Body Workspace: Minimized/Pop-Up Filter Drawer (Left) + Floating Glass Inspector (Right) */}
+        <div className="flex min-h-0 flex-1 items-start justify-between gap-3 p-3 print:block print:p-0">
+          <div className="max-h-full">
+            <ErrorBoundary panelName="Filter & Layer Pop-up">
+              <LeftFilterRail
+                isOpen={isFilterPopupOpen}
+                onOpen={() => setIsFilterPopupOpen(true)}
+                onClose={() => setIsFilterPopupOpen(false)}
+                allSites={allSites}
+                filteredSites={filteredSites}
+                onSelectAnalysisLayer={handleSelectAnalysisLayer}
+              />
+            </ErrorBoundary>
+          </div>
+
+          <div className="pointer-events-auto h-full print:h-auto">
+            <ErrorBoundary panelName="Site Inspector">
+              <RightInspector
+                site={selectedSite}
+                unmappedPoint={unmappedPoint}
+                siteError={siteDetailQuery.error}
+                cachedAnalyses={cachedAnalyses}
+                activeOverlay={activeOverlay}
+                isLoadingAnalyses={siteAnalysesQuery.isLoading}
+                isRunningAnalysis={runAnalysisMutation.isPending}
+                analysisError={runAnalysisMutation.error}
+                isSendingChat={sendChatMutation.isPending}
+                chatError={sendChatMutation.error}
+                onRunAnalysis={handleRunAnalysis}
+                onSendChat={handleSendChat}
+                onActivateOverlay={handleActivateOverlay}
+              />
+            </ErrorBoundary>
+          </div>
+        </div>
       </div>
     </div>
   );

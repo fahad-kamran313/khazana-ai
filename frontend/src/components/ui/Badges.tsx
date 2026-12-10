@@ -6,9 +6,9 @@ export function VerifiedBadge({ verified }: { verified: boolean }) {
     return (
       <span
         data-testid="verified-badge"
-        className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-teal-800"
+        className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300"
       >
-        <CheckCircle2 className="h-3 w-3 text-teal-600" />
+        <CheckCircle2 className="h-3 w-3 text-emerald-400" />
         Verified
       </span>
     );
@@ -16,9 +16,9 @@ export function VerifiedBadge({ verified }: { verified: boolean }) {
   return (
     <span
       data-testid="unverified-badge"
-      className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800"
+      className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200"
     >
-      <AlertTriangle className="h-3 w-3 text-amber-600" />
+      <AlertTriangle className="h-3 w-3 text-amber-400" />
       Unverified
     </span>
   );
@@ -26,7 +26,7 @@ export function VerifiedBadge({ verified }: { verified: boolean }) {
 
 export function TierBadge({ tier }: { tier: 1 | 2 | 3 }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stone-700">
+    <span className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-200">
       Tier {tier}
     </span>
   );
@@ -48,12 +48,12 @@ export function ApproximateLocationNotice() {
   return (
     <div
       data-testid="approximate-location-notice"
-      className="flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50/80 px-3 py-2 text-[11px] text-sky-900"
+      className="flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-100"
     >
-      <MapPin className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#5DC075]" />
       <span>
-        <strong className="font-semibold">Approximate location</strong> — coordinates represent the
-        general district or occurrence area, not an exact collar.
+        <strong className="font-semibold text-white">Approximate location</strong> — coordinates
+        represent the general district or occurrence area, not an exact collar.
       </span>
     </div>
   );
