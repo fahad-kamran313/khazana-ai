@@ -5,6 +5,7 @@ import {
   type AnalysisType,
   type ChatSource,
   type RadiusKm,
+  type ToolTraceEntry,
 } from '../types/contract';
 import { getInitialDataMode, type DataMode } from '../config/env';
 
@@ -16,6 +17,7 @@ export interface ChatMessageEntry {
   content: string;
   sources: ChatSource[];
   analyses: AnalysisResult[];
+  toolTrace?: ToolTraceEntry[];
   model?: string | null;
   timestamp: string;
 }
@@ -45,6 +47,8 @@ interface AppState {
   analysisCacheBySite: Record<string, AnalysisResult[]>;
 
   chatByKey: Record<string, ChatMessageEntry[]>;
+  mapResetToken: number;
+  mapFocusToken: number;
 
   setDataMode: (mode: DataMode) => void;
   setSearchQuery: (q: string) => void;
@@ -53,6 +57,12 @@ interface AppState {
   setSelectedProvince: (province: string | null) => void;
   toggleTier: (tier: 1 | 2 | 3) => void;
   resetFilters: () => void;
+  applyAgentFilters: (filters: {
+    province?: string | null;
+    commodityGroup?: string | null;
+    commodity?: string | null;
+  }) => void;
+  triggerMapReset: () => void;
 
   selectSite: (siteId: string | null) => void;
   setUnmappedPoint: (point: UnmappedPoint | null) => void;
@@ -89,6 +99,8 @@ export const useAppStore = create<AppState>((set) => ({
   analysisCacheBySite: {},
 
   chatByKey: {},
+  mapResetToken: 0,
+  mapFocusToken: 0,
 
   setDataMode: (dataMode) => set({ dataMode }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
@@ -125,11 +137,26 @@ export const useAppStore = create<AppState>((set) => ({
       selectedTiers: [],
     }),
 
-  selectSite: (selectedSiteId) =>
+  applyAgentFilters: ({ province, commodityGroup, commodity }) =>
     set({
+      searchQuery: '',
+      selectedProvince: province ?? null,
+      selectedCommodityGroups: commodityGroup ? [commodityGroup] : [],
+      selectedCommodities: commodity ? [commodity] : [],
+      selectedTiers: [],
+    }),
+
+  triggerMapReset: () =>
+    set((state) => ({
+      mapResetToken: state.mapResetToken + 1,
+    })),
+
+  selectSite: (selectedSiteId) =>
+    set((state) => ({
       selectedSiteId,
       unmappedPoint: null,
-    }),
+      mapFocusToken: selectedSiteId ? state.mapFocusToken + 1 : state.mapFocusToken,
+    })),
 
   setUnmappedPoint: (unmappedPoint) =>
     set({

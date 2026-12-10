@@ -28,61 +28,13 @@ type BasemapStyle = 'dark' | 'satellite';
 
 const SITES_SOURCE_ID = 'mineral-sites-source';
 const PROVINCES_SOURCE_ID = 'pakistan-provinces-source';
-const BELTS_SOURCE_ID = 'geological-belts-source';
+const OUTSIDE_MASK_SOURCE_ID = 'pakistan-outside-mask-source';
 const OVERLAY_SOURCE_ID = 'satellite-overlay-source';
 const OVERLAY_LAYER_ID = 'satellite-overlay-layer';
 const UNMAPPED_POINT_SOURCE_ID = 'unmapped-point-source';
-
-interface GeologicalBelt {
-  id: string;
-  label: string;
-  lngLat: [number, number];
-  zoom: number;
-  color: string;
-  targetSiteId: string;
-}
-
-const GEOLOGICAL_BELTS: GeologicalBelt[] = [
-  {
-    id: 'chagai',
-    label: 'Chagai Copper-Gold Belt',
-    lngLat: [62.05, 29.15],
-    zoom: 8.2,
-    color: '#f97316',
-    targetSiteId: 'PK001',
-  },
-  {
-    id: 'muslim-bagh',
-    label: 'Muslim Bagh Ophiolite Belt',
-    lngLat: [67.81, 30.73],
-    zoom: 9.8,
-    color: '#38bdf8',
-    targetSiteId: 'PK005',
-  },
-  {
-    id: 'salt-range',
-    label: 'Salt Range Industrial Belt',
-    lngLat: [73.01, 32.65],
-    zoom: 8.8,
-    color: '#10b981',
-    targetSiteId: 'PK007',
-  },
-  {
-    id: 'thar',
-    label: 'Thar Coal Basin',
-    lngLat: [70.39, 24.78],
-    zoom: 8.8,
-    color: '#38bdf8',
-    targetSiteId: 'PK009',
-  },
-  {
-    id: 'northern',
-    label: 'Swat Emerald Belt',
-    lngLat: [72.37, 34.79],
-    zoom: 9.2,
-    color: '#e879f9',
-    targetSiteId: 'PK010',
-  },
+const PAKISTAN_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [58.2, 22.0],
+  [81.2, 38.6],
 ];
 
 function computeFeatureBbox(geom: GeoJSON.Geometry): [[number, number], [number, number]] | null {
@@ -143,29 +95,10 @@ function buildSitesGeoJson(sites: Site[], selectedSiteId: string | null) {
   };
 }
 
-function buildBeltsGeoJson() {
-  return {
-    type: 'FeatureCollection' as const,
-    features: GEOLOGICAL_BELTS.map((b) => ({
-      type: 'Feature' as const,
-      geometry: {
-        type: 'Point' as const,
-        coordinates: b.lngLat,
-      },
-      properties: {
-        id: b.id,
-        color: b.color,
-      },
-    })),
-  };
-}
-
 export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
-  const pulseMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const beltMarkersRef = useRef<maplibregl.Marker[]>([]);
   const provinceBoundsRef = useRef<Record<string, [[number, number], [number, number]]>>({});
   const hoveredProvinceIdRef = useRef<number | null>(null);
   const hasMountedSiteRef = useRef(false);
@@ -183,6 +116,8 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
   const unmappedPoint = useAppStore((s) => s.unmappedPoint);
   const overlayVisible = useAppStore((s) => s.overlayVisible);
   const overlayOpacity = useAppStore((s) => s.overlayOpacity);
+  const mapResetToken = useAppStore((s) => s.mapResetToken);
+  const mapFocusToken = useAppStore((s) => s.mapFocusToken);
   const selectSite = useAppStore((s) => s.selectSite);
   const setUnmappedPoint = useAppStore((s) => s.setUnmappedPoint);
 
@@ -245,8 +180,9 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
         },
         center: PAKISTAN_CENTER_LNGLAT,
         zoom: PAKISTAN_DEFAULT_ZOOM,
-        minZoom: 4,
+        minZoom: 4.8,
         maxZoom: 16,
+        maxBounds: PAKISTAN_MAX_BOUNDS,
         // Strictly 2D per Contract v4 (no 3D / pitch / extrusion)
         pitch: 0,
         maxPitch: 0,
@@ -266,7 +202,32 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
       popupRef.current = hoverPopup;
 
       map.on('load', async () => {
-        // 1. Real Pakistan Admin-1 boundaries (7 features incl. GB & AJK, neutral styling)
+        // 0. Mask out the entire world outside unified Pakistan (including Kashmir)
+        try {
+          const maskRes = await fetch('/data/pakistan_outside_mask.geojson');
+          if (maskRes.ok) {
+            const maskGeo = (await maskRes.json()) as GeoJSON.FeatureCollection;
+            if (!map.getSource(OUTSIDE_MASK_SOURCE_ID)) {
+              map.addSource(OUTSIDE_MASK_SOURCE_ID, {
+                type: 'geojson',
+                data: maskGeo,
+              });
+              map.addLayer({
+                id: 'outside-pakistan-mask-layer',
+                type: 'fill',
+                source: OUTSIDE_MASK_SOURCE_ID,
+                paint: {
+                  'fill-color': '#070b14',
+                  'fill-opacity': 1,
+                },
+              });
+            }
+          }
+        } catch (err) {
+          console.warn('Could not load pakistan_outside_mask.geojson', err);
+        }
+
+        // 1. Unified Pakistan Admin-1 boundaries (including GB, AJK & Kashmir)
         try {
           const response = await fetch(OFFLINE_MANIFEST.boundariesUrl);
           if (response.ok) {
@@ -274,15 +235,18 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
             const indexedFeatures: GeoJSON.Feature[] = rawGeo.features.map((feat, idx) => {
               const adm1 = String(feat.properties?.adm1_name ?? '');
               const shortLabel =
-                adm1 === 'Khyber Pakhtunkhwa'
+                String(feat.properties?.short_label ?? '') ||
+                (adm1 === 'Khyber Pakhtunkhwa'
                   ? 'KP'
                   : adm1 === 'Gilgit Baltistan'
                     ? 'GB'
                     : adm1 === 'Azad Kashmir'
                       ? 'AJK'
-                      : adm1 === 'Islamabad'
-                        ? ''
-                        : adm1;
+                      : adm1 === 'Jammu and Kashmir'
+                        ? 'Kashmir'
+                        : adm1 === 'Islamabad' || adm1 === 'Siachen Glacier'
+                          ? ''
+                          : adm1);
 
               const bbox = computeFeatureBbox(feat.geometry);
               if (bbox && adm1) {
@@ -316,26 +280,14 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
                     '#38bdf8',
-                    '#1e293b',
+                    '#0f172a',
                   ],
                   'fill-opacity': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    0.14,
-                    0.08,
+                    0.12,
+                    0.05,
                   ],
-                },
-              });
-
-              map.addLayer({
-                id: 'province-outline-glow',
-                type: 'line',
-                source: PROVINCES_SOURCE_ID,
-                paint: {
-                  'line-color': '#94a3b8',
-                  'line-width': 3.2,
-                  'line-blur': 2.2,
-                  'line-opacity': 0.28,
                 },
               });
 
@@ -347,16 +299,16 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
                   'line-color': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    '#ffffff',
                     '#e2e8f0',
+                    '#64748b',
                   ],
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    2.0,
-                    1.35,
+                    1.6,
+                    1.1,
                   ],
-                  'line-opacity': 0.88,
+                  'line-opacity': 0.85,
                 },
               });
 
@@ -367,14 +319,14 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
                 layout: {
                   'text-field': ['get', 'short_label'],
                   'text-font': ['Open Sans Regular'],
-                  'text-size': 11,
-                  'text-letter-spacing': 0.06,
+                  'text-size': 10.5,
+                  'text-letter-spacing': 0.05,
                 },
                 paint: {
                   'text-color': '#cbd5e1',
-                  'text-halo-color': '#090f1b',
-                  'text-halo-width': 1.8,
-                  'text-opacity': 0.78,
+                  'text-halo-color': '#070b14',
+                  'text-halo-width': 1.6,
+                  'text-opacity': 0.72,
                 },
               });
 
@@ -408,27 +360,7 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
           console.warn('Could not load pakistan_admin1_demo.geojson', err);
         }
 
-        // 2. Soft regional geological belt glow zones
-        if (!map.getSource(BELTS_SOURCE_ID)) {
-          map.addSource(BELTS_SOURCE_ID, {
-            type: 'geojson',
-            data: buildBeltsGeoJson(),
-          });
-          map.addLayer({
-            id: 'geological-belts-halo',
-            type: 'circle',
-            source: BELTS_SOURCE_ID,
-            maxzoom: 7.4,
-            paint: {
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 4.5, 28, 7, 48],
-              'circle-color': ['get', 'color'],
-              'circle-opacity': 0.14,
-              'circle-blur': 0.65,
-            },
-          });
-        }
-
-        // 3. Sites source — keep priority pins distinct & always named on the map
+        // 2. Sites source — clean cartographic markers colored by commodity_group
         if (!map.getSource(SITES_SOURCE_ID)) {
           map.addSource(SITES_SOURCE_ID, {
             type: 'geojson',
@@ -439,28 +371,15 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
           });
 
           map.addLayer({
-            id: 'site-clusters-glow',
-            type: 'circle',
-            source: SITES_SOURCE_ID,
-            filter: ['has', 'point_count'],
-            paint: {
-              'circle-color': '#38bdf8',
-              'circle-radius': ['step', ['get', 'point_count'], 22, 5, 27, 10, 32],
-              'circle-opacity': 0.22,
-              'circle-blur': 0.45,
-            },
-          });
-
-          map.addLayer({
             id: 'site-clusters',
             type: 'circle',
             source: SITES_SOURCE_ID,
             filter: ['has', 'point_count'],
             paint: {
-              'circle-color': 'rgba(14, 116, 144, 0.88)',
-              'circle-radius': ['step', ['get', 'point_count'], 14, 5, 17, 10, 20],
-              'circle-stroke-width': 1.75,
-              'circle-stroke-color': '#7dd3fc',
+              'circle-color': '#0f172a',
+              'circle-radius': ['step', ['get', 'point_count'], 13, 5, 16, 10, 19],
+              'circle-stroke-width': 1.5,
+              'circle-stroke-color': '#38bdf8',
             },
           });
 
@@ -479,14 +398,27 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
             },
           });
 
-          // Prominent, easy-to-click mine markers colored by commodity_group
+          // Crisp vector selection halo (no pulsing animation)
+          map.addLayer({
+            id: 'site-selected-ring',
+            type: 'circle',
+            source: SITES_SOURCE_ID,
+            filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'selected'], true]],
+            paint: {
+              'circle-radius': 13,
+              'circle-color': 'rgba(56, 189, 248, 0.14)',
+              'circle-stroke-width': 1.5,
+              'circle-stroke-color': '#38bdf8',
+            },
+          });
+
           map.addLayer({
             id: 'site-pins',
             type: 'circle',
             source: SITES_SOURCE_ID,
             filter: ['!', ['has', 'point_count']],
             paint: {
-              'circle-radius': ['case', ['==', ['get', 'selected'], true], 9, 7.2],
+              'circle-radius': ['case', ['==', ['get', 'selected'], true], 8, 6.5],
               'circle-color': [
                 'match',
                 ['get', 'commodity_group'],
@@ -500,12 +432,11 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
                 COMMODITY_GROUP_STYLES.gemstone.color,
                 FALLBACK_COMMODITY_GROUP_STYLE.color,
               ],
-              'circle-stroke-width': ['case', ['==', ['get', 'selected'], true], 2.5, 1.8],
+              'circle-stroke-width': ['case', ['==', ['get', 'selected'], true], 2.2, 1.5],
               'circle-stroke-color': '#f8fafc',
             },
           });
 
-          // Always-visible readable mine name labels right beside pins
           map.addLayer({
             id: 'site-name-labels',
             type: 'symbol',
@@ -514,21 +445,21 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
             layout: {
               'text-field': ['get', 'name'],
               'text-font': ['Open Sans Regular'],
-              'text-size': ['case', ['==', ['get', 'selected'], true], 12.5, 11.2],
-              'text-offset': [0, 1.35],
+              'text-size': ['case', ['==', ['get', 'selected'], true], 12, 11],
+              'text-offset': [0, 1.3],
               'text-anchor': 'top',
               'text-allow-overlap': false,
               'text-optional': true,
             },
             paint: {
-              'text-color': ['case', ['==', ['get', 'selected'], true], '#ffffff', '#f1f5f9'],
+              'text-color': ['case', ['==', ['get', 'selected'], true], '#ffffff', '#e2e8f0'],
               'text-halo-color': '#070b14',
-              'text-halo-width': 2.0,
+              'text-halo-width': 1.8,
             },
           });
         }
 
-        // 4. Unmapped point ring
+        // 3. Unmapped point ring
         if (!map.getSource(UNMAPPED_POINT_SOURCE_ID)) {
           map.addSource(UNMAPPED_POINT_SOURCE_ID, {
             type: 'geojson',
@@ -539,56 +470,14 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
             type: 'circle',
             source: UNMAPPED_POINT_SOURCE_ID,
             paint: {
-              'circle-radius': 9,
+              'circle-radius': 8,
               'circle-color': '#38bdf8',
-              'circle-opacity': 0.25,
-              'circle-stroke-width': 2,
+              'circle-opacity': 0.2,
+              'circle-stroke-width': 1.5,
               'circle-stroke-color': '#38bdf8',
             },
           });
         }
-
-        // 5. Interactive clickable geological belt callouts (fade out when zoomed into a mine)
-        const markers: maplibregl.Marker[] = [];
-        for (const belt of GEOLOGICAL_BELTS) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'khazana-belt-pill';
-          btn.style.setProperty('--belt-accent', belt.color);
-          btn.textContent = belt.label;
-          btn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            selectSite(belt.targetSiteId);
-            map.flyTo({
-              center: belt.lngLat,
-              zoom: belt.zoom,
-              speed: 1.15,
-              curve: 1.35,
-              essential: true,
-            });
-          });
-
-          const marker = new maplibregl.Marker({
-            element: btn,
-            anchor: 'bottom',
-            offset: [0, -22],
-          })
-            .setLngLat(belt.lngLat)
-            .addTo(map);
-          markers.push(marker);
-        }
-        beltMarkersRef.current = markers;
-
-        const syncBeltVisibility = () => {
-          const show = map.getZoom() < 6.2;
-          for (const m of beltMarkersRef.current) {
-            const el = m.getElement();
-            el.style.opacity = show ? '1' : '0';
-            el.style.pointerEvents = show ? 'auto' : 'none';
-          }
-        };
-        map.on('zoom', syncBeltVisibility);
-        syncBeltVisibility();
 
         // 6. Cluster & pin click + rich hover preview card
         map.on('click', 'site-clusters', (e) => {
@@ -679,10 +568,6 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
     }
 
     return () => {
-      pulseMarkerRef.current?.remove();
-      pulseMarkerRef.current = null;
-      for (const m of beltMarkersRef.current) m.remove();
-      beltMarkersRef.current = [];
       popupRef.current?.remove();
       mapRef.current?.remove();
       mapRef.current = null;
@@ -795,32 +680,17 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
     });
   }, [unmappedPoint, mapReady]);
 
-  // Zero-CPU CSS compositor pulse marker on the selected site
+  // Reset map view when triggered by AI agent control_map(reset_view)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady) return;
-
-    pulseMarkerRef.current?.remove();
-    pulseMarkerRef.current = null;
-
-    const pulseCoords =
-      selectedSite && hasSiteCoordinates(selectedSite)
-        ? toMapLibreLngLat({ lat: selectedSite.lat, lon: selectedSite.lon })
-        : selectedSite && activeOverlay && activeOverlay.site_id === selectedSite.id
-          ? toMapLibreLngLat({ lat: activeOverlay.lat, lon: activeOverlay.lon })
-          : null;
-
-    if (!pulseCoords) return;
-
-    const ringEl = document.createElement('div');
-    ringEl.className = 'khazana-pulse-ring';
-    pulseMarkerRef.current = new maplibregl.Marker({
-      element: ringEl,
-      anchor: 'center',
-    })
-      .setLngLat(pulseCoords)
-      .addTo(map);
-  }, [selectedSite, activeOverlay, mapReady]);
+    if (!map || !mapReady || mapResetToken === 0) return;
+    map.flyTo({
+      center: PAKISTAN_CENTER_LNGLAT,
+      zoom: PAKISTAN_DEFAULT_ZOOM,
+      speed: 1.2,
+      essential: true,
+    });
+  }, [mapResetToken, mapReady]);
 
   // Fly smoothly to newly selected site — or for null-coord sites like PK005, fly to their cached analysis overlay!
   useEffect(() => {
@@ -849,7 +719,7 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
         essential: true,
       });
     }
-  }, [selectedSite, activeOverlay, mapReady]);
+  }, [selectedSite, activeOverlay, mapFocusToken, mapReady]);
 
   // Render static PNG overlay via MapLibre `image` source (Contract v4: never tile URLs)
   useEffect(() => {
@@ -872,7 +742,7 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
       coordinates: coords,
     });
 
-    const beforeLayerId = map.getLayer('site-clusters-glow') ? 'site-clusters-glow' : undefined;
+    const beforeLayerId = map.getLayer('site-clusters') ? 'site-clusters' : undefined;
     map.addLayer(
       {
         id: OVERLAY_LAYER_ID,

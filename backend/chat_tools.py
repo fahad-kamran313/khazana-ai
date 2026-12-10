@@ -130,14 +130,15 @@ CHAT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "description": (
             "Fetch a cached Google Earth Engine satellite analysis or compute a new one "
             "for a mineral site. Supported types: iron_oxide, clay_alteration, terrain, "
-            "ndvi, regional_anomaly. Default radius_km is 10."
+            "ndvi, regional_anomaly. Default radius_km is 10. Automatically focuses the map "
+            "on the analyzed site and activates its overlay."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "site_id": {
                     "type": "string",
-                    "description": "Lowercase hyphenated site slug, e.g. 'reko-diq'.",
+                    "description": "Lowercase or uppercase site ID, e.g. 'PK001'.",
                 },
                 "analysis_type": {"type": "string", "enum": ALLOWED_ANALYSIS_TYPES},
                 "radius_km": {
@@ -147,6 +148,73 @@ CHAT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
             },
             "required": ["site_id", "analysis_type"],
+        },
+    },
+    {
+        "name": "compare_sites",
+        "description": (
+            "Compare 2 to 4 Pakistan mineral sites side by side using their stored geology "
+            "records and cached 10 km satellite screening metrics."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "site_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "description": "List of 2 to 4 site IDs to compare, e.g. ['PK001', 'PK002'].",
+                },
+                "analysis_type": {
+                    "type": "string",
+                    "enum": ALLOWED_ANALYSIS_TYPES,
+                    "description": "Optional specific analysis type to focus comparison on.",
+                },
+            },
+            "required": ["site_ids"],
+        },
+    },
+    {
+        "name": "control_map",
+        "description": (
+            "Control the interactive Pakistan map UI in response to the user's request: "
+            "focus/zoom onto a specific mineral site (optionally activating a satellite overlay), "
+            "apply province/commodity filters, or reset the map to the full Pakistan view."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["focus_site", "filter_sites", "reset_view"],
+                },
+                "site_id": {
+                    "type": "string",
+                    "description": "Site ID to select and zoom to when action='focus_site', e.g. 'PK001'.",
+                },
+                "analysis_type": {
+                    "type": "string",
+                    "enum": ALLOWED_ANALYSIS_TYPES,
+                    "description": "Optional satellite overlay to activate when action='focus_site'.",
+                },
+                "province": {
+                    "type": "string",
+                    "enum": ALLOWED_PROVINCES,
+                    "description": "Optional province filter when action='filter_sites'.",
+                },
+                "commodity_group": {
+                    "type": "string",
+                    "enum": ALLOWED_COMMODITY_GROUPS,
+                    "description": "Optional commodity group filter when action='filter_sites'.",
+                },
+                "commodity": {
+                    "type": "string",
+                    "enum": ALLOWED_COMMODITIES,
+                    "description": "Optional commodity filter when action='filter_sites'.",
+                },
+            },
+            "required": ["action"],
         },
     },
 ]
@@ -184,6 +252,15 @@ class ChatToolExecutor:
 
         self._analysis_ids_seen: set[str] = set()
         self.analyses: list[dict[str, Any]] = []
+        self.map_actions: list[dict[str, Any]] = []
+        self.tool_trace: list[dict[str, str]] = []
+
+    def record_map_action(self, action: dict[str, Any]) -> None:
+        if action not in self.map_actions:
+            self.map_actions.append(action)
+
+    def record_trace(self, tool: str, status: str, summary: str) -> None:
+        self.tool_trace.append({"tool": tool, "status": status, "summary": summary})
 
     def record_source(self, source_name: str | None, source_url: str | None) -> None:
         if not source_name:
@@ -235,19 +312,49 @@ class ChatToolExecutor:
 
         try:
             if name == "get_site":
-                return self._tool_get_site(args)
-            if name == "search_sites":
-                return self._tool_search_sites(args)
-            if name == "search_documents":
-                return self._tool_search_documents(args)
-            if name == "run_analysis":
-                return self._tool_run_analysis(args)
-            return ({"error": f"Unknown tool: {name}", "code": "INVALID_INPUT"}, True)
+                payload, is_err = self._tool_get_site(args)
+            elif name == "search_sites":
+                payload, is_err = self._tool_search_sites(args)
+            elif name == "search_documents":
+                payload, is_err = self._tool_search_documents(args)
+            elif name == "run_analysis":
+                payload, is_err = self._tool_run_analysis(args)
+            elif name == "compare_sites":
+                payload, is_err = self._tool_compare_sites(args)
+            elif name == "control_map":
+                payload, is_err = self._tool_control_map(args)
+            else:
+                payload, is_err = ({"error": f"Unknown tool: {name}", "code": "INVALID_INPUT"}, True)
+
+            summary = (
+                str(payload.get("error"))
+                if is_err
+                else self._summarize_trace(name, args, payload)
+            )
+            self.record_trace(name, "error" if is_err else "ok", summary)
+            return payload, is_err
         except Exception as exc:
+            self.record_trace(name, "error", type(exc).__name__)
             return (
                 {"error": f"Tool '{name}' failed: {type(exc).__name__}", "code": "INTERNAL_ERROR"},
                 True,
             )
+
+    @staticmethod
+    def _summarize_trace(name: str, args: dict[str, Any], payload: dict[str, Any]) -> str:
+        if name == "get_site":
+            return f"Loaded {payload.get('name') or args.get('site_id')}"
+        if name == "search_sites":
+            return f"Found {payload.get('count', 0)} matching sites"
+        if name == "search_documents":
+            return f"Found {payload.get('count', 0)} report passages"
+        if name == "run_analysis":
+            return f"{payload.get('analysis_type')} ({payload.get('site_id')}, {payload.get('radius_km')} km)"
+        if name == "compare_sites":
+            return f"Compared {len(payload.get('sites', []))} sites"
+        if name == "control_map":
+            return f"Map action: {args.get('action')}"
+        return "Completed"
 
     def _tool_get_site(self, args: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         site_id = str(args.get("site_id") or "").strip()
@@ -382,6 +489,13 @@ class ChatToolExecutor:
             return (body, True)
 
         self.record_analysis(body)
+        self.record_map_action(
+            {
+                "type": "focus_site",
+                "site_id": body["site_id"],
+                "analysis_type": body["analysis_type"],
+            }
+        )
         return (
             {
                 "analysis_id": body["analysis_id"],
@@ -395,3 +509,107 @@ class ChatToolExecutor:
             },
             False,
         )
+
+    def _tool_compare_sites(self, args: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        raw_ids = args.get("site_ids")
+        if not isinstance(raw_ids, list) or len(raw_ids) < 2:
+            return ({"error": "Provide 2 to 4 site_ids to compare", "code": "INVALID_INPUT"}, True)
+
+        site_ids = [str(sid).strip() for sid in raw_ids[:4] if str(sid).strip()]
+        if len(site_ids) < 2:
+            return ({"error": "Provide at least 2 valid site_ids", "code": "INVALID_INPUT"}, True)
+
+        filter_type = args.get("analysis_type")
+        if filter_type is not None and filter_type not in ALLOWED_ANALYSIS_TYPES:
+            return ({"error": f"Invalid analysis_type: {filter_type}", "code": "INVALID_INPUT"}, True)
+
+        compared: list[dict[str, Any]] = []
+        for sid in site_ids:
+            site = self.fetch_site_record(sid)
+            if site is None:
+                compared.append({"site_id": sid, "found": False})
+                continue
+            q = (
+                self._supabase.table("analyses")
+                .select("analysis_type,radius_km,numbers")
+                .eq("site_id", sid)
+                .eq("radius_km", 10)
+            )
+            if filter_type:
+                q = q.eq("analysis_type", filter_type)
+            a_rows = q.execute().data or []
+            metrics = {row["analysis_type"]: row["numbers"] for row in a_rows if row.get("analysis_type")}
+            compared.append(
+                {
+                    "site_id": site["id"],
+                    "name": site["name"],
+                    "province": site["province"],
+                    "district": site.get("district"),
+                    "commodity": site["commodity"],
+                    "deposit_type": site.get("deposit_type"),
+                    "verified": site.get("verified"),
+                    "analyses_10km": metrics,
+                }
+            )
+        return ({"sites": compared}, False)
+
+    def _tool_control_map(self, args: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        action = str(args.get("action") or "").strip()
+        if action not in ("focus_site", "filter_sites", "reset_view"):
+            return ({"error": f"Invalid map action: {action}", "code": "INVALID_INPUT"}, True)
+
+        if action == "reset_view":
+            self.record_map_action({"type": "reset_view"})
+            return ({"applied": True, "action": "reset_view"}, False)
+
+        if action == "focus_site":
+            site_id = str(args.get("site_id") or "").strip()
+            if not site_id:
+                return ({"error": "site_id is required for focus_site", "code": "INVALID_INPUT"}, True)
+            site = self.fetch_site_record(site_id)
+            if site is None:
+                return ({"error": "Site not found", "code": "SITE_NOT_FOUND"}, True)
+            analysis_type = args.get("analysis_type")
+            if analysis_type is not None and analysis_type not in ALLOWED_ANALYSIS_TYPES:
+                return (
+                    {"error": f"Invalid analysis_type: {analysis_type}", "code": "INVALID_INPUT"},
+                    True,
+                )
+            map_act: dict[str, Any] = {"type": "focus_site", "site_id": site["id"]}
+            if analysis_type:
+                map_act["analysis_type"] = analysis_type
+            self.record_map_action(map_act)
+            return (
+                {
+                    "applied": True,
+                    "action": "focus_site",
+                    "site_id": site["id"],
+                    "name": site["name"],
+                    "analysis_type": analysis_type,
+                },
+                False,
+            )
+
+        # filter_sites
+        province = args.get("province")
+        commodity_group = args.get("commodity_group")
+        commodity = args.get("commodity")
+        if province is not None and province not in ALLOWED_PROVINCES:
+            return ({"error": f"Invalid province: {province}", "code": "INVALID_INPUT"}, True)
+        if commodity_group is not None and commodity_group not in ALLOWED_COMMODITY_GROUPS:
+            return (
+                {"error": f"Invalid commodity_group: {commodity_group}", "code": "INVALID_INPUT"},
+                True,
+            )
+        if commodity is not None and commodity not in ALLOWED_COMMODITIES:
+            return ({"error": f"Invalid commodity: {commodity}", "code": "INVALID_INPUT"}, True)
+
+        map_act = {"type": "filter_sites"}
+        if province:
+            map_act["province"] = province
+        if commodity_group:
+            map_act["commodity_group"] = commodity_group
+        if commodity:
+            map_act["commodity"] = commodity
+        self.record_map_action(map_act)
+        return ({"applied": True, "action": "filter_sites", **map_act}, False)

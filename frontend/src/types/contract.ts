@@ -281,6 +281,23 @@ export const ChatRequestSchema = z.object({
 });
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
+export const MapActionSchema = z.object({
+  type: z.enum(['focus_site', 'filter_sites', 'reset_view']),
+  site_id: optionalText.transform(cleanNullableString),
+  analysis_type: z.enum(ALLOWED_ANALYSIS_TYPES).nullish().transform((v) => v ?? null),
+  province: optionalText.transform(cleanNullableString),
+  commodity_group: optionalText.transform(cleanNullableString),
+  commodity: optionalText.transform(cleanNullableString),
+});
+export type MapAction = z.infer<typeof MapActionSchema>;
+
+export const ToolTraceEntrySchema = z.object({
+  tool: z.string().min(1),
+  status: z.string().min(1),
+  summary: z.string(),
+});
+export type ToolTraceEntry = z.infer<typeof ToolTraceEntrySchema>;
+
 export const ChatResponseSchema = z.object({
   session_id: z.string().min(1),
   reply: z.string(),
@@ -296,6 +313,30 @@ export const ChatResponseSchema = z.object({
       const valid: AnalysisResult[] = [];
       for (const item of items) {
         const parsed = AnalysisResultSchema.safeParse(item);
+        if (parsed.success) valid.push(parsed.data);
+      }
+      return valid;
+    }),
+  map_actions: z
+    .array(z.unknown())
+    .nullish()
+    .transform((items) => {
+      if (!items) return [];
+      const valid: MapAction[] = [];
+      for (const item of items) {
+        const parsed = MapActionSchema.safeParse(item);
+        if (parsed.success) valid.push(parsed.data);
+      }
+      return valid;
+    }),
+  tool_trace: z
+    .array(z.unknown())
+    .nullish()
+    .transform((items) => {
+      if (!items) return [];
+      const valid: ToolTraceEntry[] = [];
+      for (const item of items) {
+        const parsed = ToolTraceEntrySchema.safeParse(item);
         if (parsed.success) valid.push(parsed.data);
       }
       return valid;

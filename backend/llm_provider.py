@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import json
 import os
+import time
 from typing import Any
 
 import anthropic
@@ -242,7 +243,11 @@ def _to_gemini_tools(tools: list[dict[str, Any]]) -> list[genai_types.Tool]:
     return [genai_types.Tool(function_declarations=declarations)]
 
 
-def _to_gemini_contents(messages: list[dict[str, Any]]) -> list[genai_types.Content]:
+def _to_gemini_contents(
+    messages: list[dict[str, Any]],
+    *,
+    has_tools: bool = True,
+) -> list[genai_types.Content]:
     """Translate provider-agnostic conversation items into Gemini Content objects."""
     converted: list[genai_types.Content] = []
     for msg in messages:
@@ -262,6 +267,15 @@ def _to_gemini_contents(messages: list[dict[str, Any]]) -> list[genai_types.Cont
                 )
             )
         elif role == "assistant_tool_calls":
+            if not has_tools:
+                names = ", ".join(c.get("name", "tool") for c in msg.get("tool_calls", []))
+                converted.append(
+                    genai_types.Content(
+                        role="model",
+                        parts=[genai_types.Part.from_text(text=f"Called tools: {names}")],
+                    )
+                )
+                continue
             if isinstance(msg.get("raw_content"), genai_types.Content):
                 converted.append(msg["raw_content"])
                 continue
@@ -277,6 +291,23 @@ def _to_gemini_contents(messages: list[dict[str, Any]]) -> list[genai_types.Cont
                 )
             converted.append(genai_types.Content(role="model", parts=parts))
         elif role == "tool_results":
+            if not has_tools:
+                summary_lines = [
+                    f"[{item.get('name', 'tool')}]: {item.get('content', '')}"
+                    for item in msg.get("results", [])
+                ]
+                converted.append(
+                    genai_types.Content(
+                        role="user",
+                        parts=[
+                            genai_types.Part.from_text(
+                                text="Tool outputs (synthesize final plain-text answer now):\n"
+                                + "\n".join(summary_lines)
+                            )
+                        ],
+                    )
+                )
+                continue
             parts = []
             for item in msg.get("results", []):
                 raw_content = item.get("content", "{}")
@@ -347,31 +378,44 @@ class GeminiProvider(LLMProvider):
         if tools:
             config_kwargs["tools"] = _to_gemini_tools(tools)
 
-        try:
-            response = client.models.generate_content(
-                model=self._model,
-                contents=_to_gemini_contents(messages),
-                config=genai_types.GenerateContentConfig(**config_kwargs),
-            )
-        except genai_errors.APIError as exc:
-            status = getattr(exc, "code", None)
-            if status == 429:
+        response = None
+        last_api_error: Exception | None = None
+        for attempt in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=self._model,
+                    contents=_to_gemini_contents(messages, has_tools=bool(tools)),
+                    config=genai_types.GenerateContentConfig(**config_kwargs),
+                )
+                break
+            except genai_errors.APIError as exc:
+                status = getattr(exc, "code", None)
+                if status in (500, 502, 503, 504) and attempt == 0 and timeout_seconds > 4.0:
+                    last_api_error = exc
+                    time.sleep(1.5)
+                    continue
+                if status == 429:
+                    raise LLMProviderError(
+                        "AI provider is currently rate limited. Try again shortly."
+                    ) from exc
+                if status in (401, 403):
+                    raise LLMProviderError("AI provider authentication failed.") from exc
                 raise LLMProviderError(
-                    "AI provider is currently rate limited. Try again shortly."
+                    f"AI provider request failed ({type(exc).__name__})."
                 ) from exc
-            if status in (401, 403):
-                raise LLMProviderError("AI provider authentication failed.") from exc
+            except TimeoutError as exc:
+                raise LLMProviderError(
+                    "AI provider timed out while generating a response."
+                ) from exc
+            except Exception as exc:
+                raise LLMProviderError(
+                    f"AI provider error ({type(exc).__name__})."
+                ) from exc
+
+        if response is None:
             raise LLMProviderError(
-                f"AI provider request failed ({type(exc).__name__})."
-            ) from exc
-        except TimeoutError as exc:
-            raise LLMProviderError(
-                "AI provider timed out while generating a response."
-            ) from exc
-        except Exception as exc:
-            raise LLMProviderError(
-                f"AI provider error ({type(exc).__name__})."
-            ) from exc
+                f"AI provider request failed ({type(last_api_error).__name__})."
+            ) from last_api_error
 
         text_parts: list[str] = []
         tool_calls: list[ToolCall] = []

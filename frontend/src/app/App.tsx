@@ -36,6 +36,9 @@ export function App() {
   const setSiteAnalyses = useAppStore((s) => s.setSiteAnalyses);
   const upsertSiteAnalysis = useAppStore((s) => s.upsertSiteAnalysis);
   const appendChatMessage = useAppStore((s) => s.appendChatMessage);
+  const applyAgentFilters = useAppStore((s) => s.applyAgentFilters);
+  const resetFilters = useAppStore((s) => s.resetFilters);
+  const triggerMapReset = useAppStore((s) => s.triggerMapReset);
 
   const healthQuery = useHealth();
   const sitesQuery = useSites();
@@ -186,20 +189,62 @@ export function App() {
       },
       {
         onSuccess: (response) => {
-          appendChatMessage(threadKey, {
+          const targetSiteFromAction = response.map_actions.find(
+            (act) => act.type === 'focus_site' && act.site_id,
+          )?.site_id;
+          const destThreadKey = targetSiteFromAction ?? threadKey;
+
+          appendChatMessage(destThreadKey, {
             id: `assistant-${Date.now()}`,
             role: 'assistant',
             content: response.reply,
             sources: response.sources,
             analyses: response.analyses,
+            toolTrace: response.tool_trace,
             model: response.model ?? null,
             timestamp: new Date().toISOString(),
           });
 
+          if (destThreadKey !== threadKey) {
+            appendChatMessage(threadKey, {
+              id: `assistant-mirror-${Date.now()}`,
+              role: 'assistant',
+              content: response.reply,
+              sources: response.sources,
+              analyses: response.analyses,
+              toolTrace: response.tool_trace,
+              model: response.model ?? null,
+              timestamp: new Date().toISOString(),
+            });
+          }
+
+          for (const action of response.map_actions) {
+            if (action.type === 'focus_site' && action.site_id) {
+              selectSite(action.site_id);
+              if (action.analysis_type) {
+                setActiveAnalysisType(action.analysis_type);
+              }
+            } else if (action.type === 'filter_sites') {
+              applyAgentFilters({
+                province: action.province,
+                commodityGroup: action.commodity_group,
+                commodity: action.commodity,
+              });
+            } else if (action.type === 'reset_view') {
+              resetFilters();
+              selectSite(null);
+              triggerMapReset();
+            }
+          }
+
           const firstAnalysis = response.analyses[0];
           if (firstAnalysis) {
-            if (selectedSite?.id && firstAnalysis.site_id === selectedSite.id) {
-              upsertSiteAnalysis(selectedSite.id, firstAnalysis);
+            const ownerSiteId = firstAnalysis.site_id ?? selectedSite?.id;
+            if (ownerSiteId) {
+              upsertSiteAnalysis(ownerSiteId, firstAnalysis);
+              if (ownerSiteId !== selectedSite?.id) {
+                selectSite(ownerSiteId);
+              }
             }
             setActiveAnalysisType(firstAnalysis.analysis_type);
             setActiveOverlay(firstAnalysis);

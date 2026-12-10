@@ -320,7 +320,14 @@ def test_chat_successful_grounded_reply_with_site_context_and_citations(monkeypa
 
     assert res.status_code == 200
     body = res.json()
-    assert set(body.keys()) == {"session_id", "reply", "sources", "analyses"}
+    assert set(body.keys()) == {
+        "session_id",
+        "reply",
+        "sources",
+        "analyses",
+        "map_actions",
+        "tool_trace",
+    }
     assert body["session_id"] == "sess-1"
     assert "screening information" in body["reply"]
     assert body["sources"] == [
@@ -769,3 +776,98 @@ def test_clean_plain_text_strips_markdown_symbols():
     assert "---" not in cleaned
     assert "- Topography: Average elevation 1,132.3 m." in cleaned
     assert "- Screening information only." in cleaned
+
+
+def test_chat_compare_sites_and_control_map_return_map_actions_and_tool_trace(monkeypatch):
+    mock_db = MockChatSupabaseClient(
+        sites=[MOCK_CURATED_SITE, MOCK_UNVERIFIED_SITE],
+        analyses=[
+            {
+                "id": "a-1",
+                "site_id": "mock-reko-diq",
+                "lat": 29.1234,
+                "lon": 62.0567,
+                "analysis_type": "clay_alteration",
+                "radius_km": 10,
+                "numbers": {"mean": 1.035, "max": 1.416, "regional_percentile": 85.1},
+                "overlay_url": None,
+                "bounds": None,
+                "legend": None,
+                "explanation": "Mock clay.",
+                "created_at": "2026-12-10T00:00:00Z",
+            }
+        ],
+    )
+    provider = ScriptedLLMProvider(
+        [
+            LLMResponse(
+                text="",
+                tool_calls=[
+                    ToolCall(
+                        id="c1",
+                        name="compare_sites",
+                        arguments={
+                            "site_ids": ["mock-reko-diq", "mock-swat-site"],
+                            "analysis_type": "clay_alteration",
+                        },
+                    ),
+                    ToolCall(
+                        id="c2",
+                        name="control_map",
+                        arguments={
+                            "action": "focus_site",
+                            "site_id": "mock-reko-diq",
+                            "analysis_type": "clay_alteration",
+                        },
+                    ),
+                    ToolCall(
+                        id="c3",
+                        name="control_map",
+                        arguments={
+                            "action": "filter_sites",
+                            "province": "Balochistan",
+                            "commodity_group": "metal",
+                        },
+                    ),
+                ],
+                stop_reason="tool_use",
+            ),
+            LLMResponse(
+                text="Focused the map on Mock Reko Diq and compared both sites. Screening information only."
+            ),
+        ]
+    )
+
+    monkeypatch.setattr(main, "supabase", mock_db)
+    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
+
+    client = TestClient(main.app)
+    res = client.post(
+        "/chat",
+        json={
+            "session_id": "sess-agentic",
+            "site_id": None,
+            "message": "Compare Reko Diq and Swat and show Reko Diq clay alteration on the map.",
+        },
+    )
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["map_actions"] == [
+        {
+            "type": "focus_site",
+            "site_id": "mock-reko-diq",
+            "analysis_type": "clay_alteration",
+        },
+        {
+            "type": "filter_sites",
+            "province": "Balochistan",
+            "commodity_group": "metal",
+        },
+    ]
+    assert [t["tool"] for t in body["tool_trace"]] == [
+        "compare_sites",
+        "control_map",
+        "control_map",
+    ]
+    assert all(t["status"] == "ok" for t in body["tool_trace"])

@@ -16,8 +16,8 @@ interface ChatTabProps {
 }
 
 const STARTER_PROMPTS = [
-  'Summarize verified geology',
-  'Explain clay alteration',
+  'Show Reko Diq clay alteration on map',
+  'Compare Reko Diq and Saindak',
   'Terrain & access limits',
 ];
 
@@ -128,6 +128,24 @@ export function ChatTab({
               ) : null}
 
               <div className="whitespace-pre-line">{msg.content}</div>
+
+              {/* Agent tool-call trace (transparent Gemini function calling) */}
+              {msg.role === 'assistant' && msg.toolTrace && msg.toolTrace.length > 0 ? (
+                <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-slate-800/80 pt-1.5">
+                  <span className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+                    Tools
+                  </span>
+                  {msg.toolTrace.map((step, idx) => (
+                    <span
+                      key={`${step.tool}-${idx}`}
+                      title={step.summary}
+                      className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 font-mono text-[9.5px] text-slate-300"
+                    >
+                      {step.tool}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
 
               {/* Clickable source citations */}
               {msg.sources.length > 0 ? (
