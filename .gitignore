@@ -19,3 +19,8 @@ data/raw/
 *_backup*.csv
 *_before_*.csv
 data/raw/pakistan/*_repaired.pdf
+
+.env
+.env.*
+!.env.example
+backend/.env
