@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Crosshair, Globe2, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
-import type { AnalysisResult, Site } from '../../types/contract';
+import { hasSiteCoordinates, type AnalysisResult, type Site } from '../../types/contract';
 import {
   PAKISTAN_CENTER_LNGLAT,
   PAKISTAN_DEFAULT_ZOOM,
@@ -121,7 +121,7 @@ function computeFeatureBbox(geom: GeoJSON.Geometry): [[number, number], [number,
 function buildSitesGeoJson(sites: Site[], selectedSiteId: string | null) {
   return {
     type: 'FeatureCollection' as const,
-    features: sites.map((site) => ({
+    features: sites.filter(hasSiteCoordinates).map((site) => ({
       type: 'Feature' as const,
       id: site.id,
       geometry: {
@@ -779,7 +779,7 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
   // Fly smoothly to newly selected site (skip initial mount so national overview frames all of Pakistan)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !selectedSite) return;
+    if (!map || !mapReady || !selectedSite || !hasSiteCoordinates(selectedSite)) return;
     if (!hasMountedSiteRef.current) {
       hasMountedSiteRef.current = true;
       return;
@@ -877,7 +877,9 @@ export function PakistanMap({ sites, selectedSite, activeOverlay }: PakistanMapP
               </span>
               <span className="text-slate-600">|</span>
               <span className="font-mono text-[11px] text-slate-300 tabular-nums">
-                {formatCoordinates(selectedSite.lat, selectedSite.lon)}
+                {hasSiteCoordinates(selectedSite)
+                  ? formatCoordinates(selectedSite.lat, selectedSite.lon)
+                  : 'Coordinates pending'}
               </span>
             </>
           ) : (

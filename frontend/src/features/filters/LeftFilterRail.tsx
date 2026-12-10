@@ -3,6 +3,7 @@ import {
   ALLOWED_ANALYSIS_TYPES,
   ALLOWED_COMMODITY_GROUPS,
   ALLOWED_PROVINCES,
+  hasSiteCoordinates,
   type AnalysisType,
   type Site,
 } from '../../types/contract';
@@ -48,6 +49,10 @@ export function LeftFilterRail({
   const overlayOpacity = useAppStore((s) => s.overlayOpacity);
   const setOverlayVisible = useAppStore((s) => s.setOverlayVisible);
   const setOverlayOpacity = useAppStore((s) => s.setOverlayOpacity);
+  const selectedSiteId = useAppStore((s) => s.selectedSiteId);
+  const selectSite = useAppStore((s) => s.selectSite);
+
+  const unmappedSites = filteredSites.filter((s) => !hasSiteCoordinates(s));
 
   const hasActiveFilters =
     selectedCommodityGroups.length > 0 ||
@@ -319,6 +324,42 @@ export function LeftFilterRail({
             <span className="text-slate-300">Show Tier 1 &amp; 2 curated sites only</span>
           </label>
         </section>
+
+        {/* Sites without coordinates yet (e.g. PK003 Nokkundi, PK005 Muslim Bagh) */}
+        {unmappedSites.length > 0 ? (
+          <section className="space-y-1.5 border-t border-slate-800/70 pt-3 pb-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Coordinates Pending
+              </h3>
+              <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+                {unmappedSites.length}
+              </span>
+            </div>
+            <div className="space-y-1">
+              {unmappedSites.map((site) => {
+                const active = selectedSiteId === site.id;
+                return (
+                  <button
+                    key={site.id}
+                    type="button"
+                    onClick={() => selectSite(site.id)}
+                    className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-left text-xs transition-colors ${
+                      active
+                        ? 'border-sky-500/60 bg-sky-500/15 text-sky-100'
+                        : 'border-slate-800 bg-[#101826] text-slate-300 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="truncate font-medium">{site.name}</span>
+                    <span className="ml-2 shrink-0 text-[10px] text-slate-400">
+                      {site.province}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
       </div>
     </aside>
   );

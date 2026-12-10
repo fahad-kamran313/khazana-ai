@@ -1,5 +1,10 @@
 import { ExternalLink, Printer } from 'lucide-react';
-import { SCREENING_DISCLAIMER, type AnalysisResult, type Site } from '../../types/contract';
+import {
+  SCREENING_DISCLAIMER,
+  hasSiteCoordinates,
+  type AnalysisResult,
+  type Site,
+} from '../../types/contract';
 import { formatCoordinates } from '../../lib/coordinates';
 import {
   ANALYSIS_TYPE_META,
@@ -66,7 +71,10 @@ export function BriefTab({ site, analyses, activeOverlay }: BriefTabProps) {
             </h2>
             <p className="text-[11px] text-slate-400 print:text-slate-600">
               {site.district ? `${site.district} District, ` : ''}
-              {site.province} · {formatCoordinates(site.lat, site.lon)}
+              {site.province} ·{' '}
+              {hasSiteCoordinates(site)
+                ? formatCoordinates(site.lat, site.lon)
+                : 'Coordinates pending verification'}
             </p>
           </div>
           <div className="text-right text-[10px]">
