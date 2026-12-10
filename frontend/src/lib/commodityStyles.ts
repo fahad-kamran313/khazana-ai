@@ -13,44 +13,44 @@ export const COMMODITY_GROUP_STYLES: Record<KnownCommodityGroup, CommodityGroupS
   metal: {
     key: 'metal',
     label: 'Metal',
-    color: '#f97316', // warm copper-orange
+    color: '#f97316',
     bgClass: 'bg-orange-500/15',
     textClass: 'text-orange-300',
-    borderClass: 'border-orange-500/40',
+    borderClass: 'border-orange-400/35',
   },
   industrial: {
     key: 'industrial',
     label: 'Industrial',
-    color: '#10b981', // emerald
+    color: '#10b981',
     bgClass: 'bg-emerald-500/15',
     textClass: 'text-emerald-300',
-    borderClass: 'border-emerald-500/40',
+    borderClass: 'border-emerald-400/35',
   },
   energy: {
     key: 'energy',
     label: 'Energy',
-    color: '#38bdf8', // sky-cyan
+    color: '#38bdf8',
     bgClass: 'bg-sky-500/15',
     textClass: 'text-sky-300',
-    borderClass: 'border-sky-500/40',
+    borderClass: 'border-sky-400/35',
   },
   gemstone: {
     key: 'gemstone',
     label: 'Gemstone',
-    color: '#e879f9', // fuchsia-gem
+    color: '#e879f9',
     bgClass: 'bg-fuchsia-500/15',
     textClass: 'text-fuchsia-300',
-    borderClass: 'border-fuchsia-500/40',
+    borderClass: 'border-fuchsia-400/35',
   },
 };
 
 export const FALLBACK_COMMODITY_GROUP_STYLE: CommodityGroupStyle = {
   key: 'unknown',
   label: 'Other / Unclassified',
-  color: '#94a3b8', // neutral slate fallback
-  bgClass: 'bg-slate-500/15',
-  textClass: 'text-slate-300',
-  borderClass: 'border-slate-500/40',
+  color: '#94a3b8',
+  bgClass: 'bg-white/10',
+  textClass: 'text-zinc-300',
+  borderClass: 'border-white/20',
 };
 
 export function getCommodityGroupStyle(group: string | null | undefined): CommodityGroupStyle {
