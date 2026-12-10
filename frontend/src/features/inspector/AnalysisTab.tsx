@@ -8,11 +8,7 @@ import {
   type RadiusKm,
   type Site,
 } from '../../types/contract';
-import {
-  ANALYSIS_TYPE_META,
-  formatMetricKey,
-  formatMetricValue,
-} from '../../lib/formatters';
+import { ANALYSIS_TYPE_META, formatMetricKey, formatMetricValue } from '../../lib/formatters';
 import { formatCoordinates } from '../../lib/coordinates';
 import { useAppStore, type UnmappedPoint } from '../../store/useAppStore';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
@@ -68,21 +64,21 @@ export function AnalysisTab({
   };
 
   return (
-    <div className="space-y-3.5 p-4 text-xs text-slate-200">
+    <div className="space-y-3.5 p-4 text-xs text-stone-700">
       {/* Permanent screening disclaimer */}
       <ScreeningDisclaimer />
 
       {/* Unmapped point context & non-arid reliability warning */}
       {canRunForPoint && unmappedPoint ? (
-        <div className="space-y-2 rounded-lg border border-sky-500/35 bg-sky-500/10 p-3">
+        <div className="space-y-2 rounded-xl border border-teal-200 bg-teal-50/60 p-3">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-sky-200">Unmapped Point Screening</span>
-            <span className="font-mono text-[11px] text-sky-300 tabular-nums">
+            <span className="font-semibold text-teal-950">Unmapped Point Screening</span>
+            <span className="font-mono text-[11px] font-medium text-[#0f766e] tabular-nums">
               {formatCoordinates(unmappedPoint.lat, unmappedPoint.lon)}
             </span>
           </div>
-          <div className="flex items-start gap-2 text-[11px] text-amber-200">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <div className="flex items-start gap-2 text-[11px] text-amber-900">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
             <span>
               Spectral alteration indices are most reliable on arid, bare rock (e.g. Chagai). In
               vegetated, cultivated, or snow-covered terrain, interpret with NDVI and terrain first.
@@ -93,7 +89,7 @@ export function AnalysisTab({
 
       {/* 5-Type Analysis Switcher */}
       <section className="space-y-1.5">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <h3 className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
           Satellite Analysis Type
         </h3>
         <div className="grid grid-cols-1 gap-1.5">
@@ -106,15 +102,15 @@ export function AnalysisTab({
                 key={type}
                 type="button"
                 onClick={() => handleSelectType(type)}
-                className={`flex items-center justify-between rounded-md border px-2.5 py-2 text-left transition-colors ${
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left transition-colors ${
                   isSelected
-                    ? 'border-sky-500/50 bg-sky-500/15 text-sky-100'
-                    : 'border-slate-800 bg-[#0f172a]/70 text-slate-300 hover:border-slate-700 hover:bg-slate-800/60'
+                    ? 'border-[#0f766e]/40 bg-teal-50/80 font-semibold text-teal-950'
+                    : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50'
                 }`}
               >
-                <span className="font-medium">{itemMeta.label}</span>
+                <span>{itemMeta.label}</span>
                 {hasCached ? (
-                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                  <span className="rounded-full bg-teal-100/80 px-2 py-0.5 text-[10px] font-semibold text-[#0f766e]">
                     Cached
                   </span>
                 ) : null}
@@ -128,33 +124,33 @@ export function AnalysisTab({
       {site && !site.analyses_available ? (
         <div
           data-testid="analysis-unavailable-notice"
-          className="rounded-lg border border-slate-700 bg-slate-900/90 p-3 text-slate-300"
+          className="rounded-xl border border-stone-200 bg-[#F7F6F2] p-3.5 text-stone-700"
         >
-          <p className="font-semibold text-slate-100">
+          <p className="font-semibold text-stone-900">
             Satellite analysis not available for this site.
           </p>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-[11px] text-stone-500">
             Pre-run satellite screening is not enabled for this record yet. Verified site details
             and AI geologist chat remain available.
           </p>
         </div>
       ) : canRun ? (
-        <section className="space-y-2.5 rounded-lg border border-slate-800 bg-[#0f172a]/80 p-3">
+        <section className="space-y-2.5 rounded-xl border border-stone-200 bg-[#F7F6F2] p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
               Analysis Radius
             </span>
-            <div className="inline-flex rounded-md border border-slate-700 bg-slate-900 p-0.5">
+            <div className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5 shadow-sm">
               {ALLOWED_RADII_KM.map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRadiusKm(r)}
                   data-testid={`radius-${r}`}
-                  className={`rounded px-2 py-1 font-mono text-[11px] tabular-nums transition-colors ${
+                  className={`rounded-md px-2.5 py-1 font-mono text-[11px] tabular-nums transition-colors ${
                     radiusKm === r
-                      ? 'bg-emerald-500/20 font-semibold text-emerald-300'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-teal-50 font-semibold text-[#0f766e]'
+                      : 'text-stone-500 hover:text-stone-800'
                   }`}
                 >
                   {r} km
@@ -164,7 +160,7 @@ export function AnalysisTab({
           </div>
 
           {radiusKm !== 10 ? (
-            <p className="text-[10px] text-amber-300/90">
+            <p className="text-[10px] text-amber-800">
               10 km is pre-cached for instant load; {radiusKm} km runs live on first request and
               may take several seconds.
             </p>
@@ -175,7 +171,7 @@ export function AnalysisTab({
             disabled={isRunning}
             onClick={() => onRunAnalysis(activeAnalysisType, radiusKm)}
             data-testid="run-analysis-button"
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0f766e] px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isRunning ? (
               <>
@@ -192,7 +188,7 @@ export function AnalysisTab({
         </section>
       ) : null}
 
-      {/* Error banner (keeps map pins & details untouched) */}
+      {/* Error banner */}
       {error ? (
         <ErrorBanner
           code={errorObj?.code ?? 'ANALYSIS_FAILED'}
@@ -205,21 +201,21 @@ export function AnalysisTab({
 
       {/* Results Card */}
       {isLoadingCached && !displayedResult ? (
-        <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0f172a]/70 p-3 text-slate-400">
-          <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+        <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-[#F7F6F2] p-3 text-stone-500">
+          <Loader2 className="h-4 w-4 animate-spin text-[#0f766e]" />
           Loading cached satellite analyses...
         </div>
       ) : displayedResult ? (
         <section
           data-testid="analysis-results-card"
-          className="space-y-3 rounded-lg border border-slate-800 bg-[#0f172a]/90 p-3"
+          className="space-y-3 rounded-xl border border-stone-200 bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-sky-400" />
-              <h4 className="font-semibold text-slate-100">{meta.label}</h4>
+              <Layers className="h-3.5 w-3.5 text-[#0f766e]" />
+              <h4 className="font-semibold text-stone-900">{meta.label}</h4>
             </div>
-            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-medium text-stone-600 tabular-nums">
               {displayedResult.radius_km} km · {displayedResult.cached ? 'Cached' : 'Live'}
             </span>
           </div>
@@ -229,10 +225,10 @@ export function AnalysisTab({
             {Object.entries(displayedResult.numbers).map(([key, val]) => (
               <div
                 key={key}
-                className="rounded-md border border-slate-800 bg-[#0b1120] px-2.5 py-2"
+                className="rounded-lg border border-stone-200/80 bg-[#F7F6F2] px-2.5 py-2"
               >
-                <div className="text-[10px] text-slate-400">{formatMetricKey(key)}</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold text-slate-100 tabular-nums">
+                <div className="text-[10px] font-medium text-stone-500">{formatMetricKey(key)}</div>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-stone-900 tabular-nums">
                   {formatMetricValue(key, val)}
                 </div>
               </div>
@@ -240,25 +236,25 @@ export function AnalysisTab({
           </div>
 
           {/* Colour-ramp legend */}
-          <div className="space-y-1 rounded-md border border-slate-800/80 bg-[#0b1120] p-2.5">
-            <div className="flex items-center justify-between text-[10px] text-slate-300">
+          <div className="space-y-1.5 rounded-lg border border-stone-200/80 bg-[#F7F6F2] p-2.5">
+            <div className="flex items-center justify-between text-[10px] font-medium text-stone-700">
               <span>{displayedResult.overlay?.legend?.label ?? meta.label}</span>
               {displayedResult.overlay?.legend ? (
-                <span className="font-mono text-slate-400 tabular-nums">
+                <span className="font-mono text-stone-500 tabular-nums">
                   {displayedResult.overlay.legend.min} – {displayedResult.overlay.legend.max}
                 </span>
               ) : null}
             </div>
             <div
-              className="h-2 w-full rounded-sm"
+              className="h-2.5 w-full rounded-full border border-stone-200"
               style={{ background: meta.gradientCss }}
             />
-            <div className="flex justify-between text-[10px] text-slate-400">
+            <div className="flex justify-between text-[10px] text-stone-500">
               <span>{meta.lowLabel}</span>
               <span>{meta.highLabel}</span>
             </div>
             {!displayedResult.overlay ? (
-              <p className="pt-1 text-[10px] italic text-slate-400">
+              <p className="pt-1 text-[10px] italic text-stone-500">
                 Overlay image unavailable for this run; showing numeric metrics and explanation.
               </p>
             ) : null}
@@ -267,15 +263,15 @@ export function AnalysisTab({
           {/* Plain-language geological explanation */}
           {displayedResult.explanation ? (
             <div className="space-y-1">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
                 Geological Reading &amp; Limits
               </div>
-              <p className="leading-relaxed text-slate-200">{displayedResult.explanation}</p>
+              <p className="leading-relaxed text-stone-700">{displayedResult.explanation}</p>
             </div>
           ) : null}
         </section>
       ) : (
-        <p className="text-[11px] text-slate-400">{meta.description}</p>
+        <p className="text-[11px] text-stone-500">{meta.description}</p>
       )}
     </div>
   );

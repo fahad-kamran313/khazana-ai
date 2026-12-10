@@ -1,4 +1,4 @@
-import { Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { Eye, EyeOff, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import {
   ALLOWED_ANALYSIS_TYPES,
   ALLOWED_COMMODITY_GROUPS,
@@ -54,12 +54,14 @@ export function LeftFilterRail({
 
   const unmappedSites = filteredSites.filter((s) => !hasSiteCoordinates(s));
 
-  const hasActiveFilters =
-    selectedCommodityGroups.length > 0 ||
-    selectedCommodities.length > 0 ||
-    selectedProvince !== null ||
-    selectedTiers.length > 0 ||
-    searchQuery.trim().length > 0;
+  const activeCriteriaCount =
+    selectedCommodityGroups.length +
+    selectedCommodities.length +
+    (selectedProvince !== null ? 1 : 0) +
+    (selectedTiers.length > 0 ? 1 : 0) +
+    (searchQuery.trim().length > 0 ? 1 : 0);
+
+  const hasActiveFilters = activeCriteriaCount > 0;
 
   const discoveredGroups = Array.from(
     new Set([...ALLOWED_COMMODITY_GROUPS, ...allSites.map((s) => s.commodity_group)]),
@@ -99,25 +101,33 @@ export function LeftFilterRail({
 
   return (
     <aside
-      aria-label="Explore and Filter"
-      className="no-print flex h-full w-[236px] shrink-0 flex-col border-r border-slate-800/90 bg-[#0b111b] text-slate-200 xl:w-[264px]"
+      aria-label="Search criteria and exploration layers"
+      className="no-print flex h-full w-[248px] shrink-0 flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white text-stone-800 shadow-sm xl:w-[272px]"
     >
-      {/* Rail Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 px-3.5 py-2.5">
-        <h2 className="text-xs font-semibold tracking-wide text-slate-100">Explore &amp; Filter</h2>
+      {/* Grid Atlas "Search criteria · N active" Header */}
+      <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-stone-500" />
+          <h2 className="text-xs font-semibold tracking-tight text-stone-900">Search criteria</h2>
+        </div>
         {hasActiveFilters ? (
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-sky-400 hover:bg-sky-500/10"
-          >
-            <RotateCcw className="h-2.5 w-2.5" />
-            Reset
-          </button>
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-[#0f766e]">
+              {activeCriteriaCount} active
+            </span>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-medium text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+            >
+              <RotateCcw className="h-2.5 w-2.5" />
+              Reset
+            </button>
+          </div>
         ) : (
           <span
             data-testid="filter-match-count"
-            className="font-mono text-[10px] text-slate-400 tabular-nums"
+            className="rounded-full bg-teal-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0f766e] tabular-nums"
           >
             {filteredSites.length} sites
           </span>
@@ -125,14 +135,14 @@ export function LeftFilterRail({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 space-y-3.5 overflow-y-auto px-3.5 py-3">
+      <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3">
         {/* Commodity Group */}
         <section className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
               Commodity Group
             </h3>
-            <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+            <span className="font-mono text-[10px] text-stone-400 tabular-nums">
               {filteredSites.length}/{allSites.length}
             </span>
           </div>
@@ -144,7 +154,7 @@ export function LeftFilterRail({
               return (
                 <label
                   key={group}
-                  className="flex cursor-pointer items-center justify-between rounded px-1.5 py-0.5 text-xs hover:bg-slate-800/50"
+                  className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-xs transition-colors hover:bg-stone-50"
                 >
                   <span className="flex items-center gap-2">
                     <input
@@ -157,28 +167,28 @@ export function LeftFilterRail({
                       className="h-2 w-2 rounded-full"
                       style={{ backgroundColor: style.color }}
                     />
-                    <span className="text-slate-200">{style.label}</span>
+                    <span className="font-medium text-stone-700">{style.label}</span>
                   </span>
-                  <span className="font-mono text-[10px] text-slate-400 tabular-nums">{count}</span>
+                  <span className="font-mono text-[10px] text-stone-400 tabular-nums">{count}</span>
                 </label>
               );
             })}
           </div>
         </section>
 
-        {/* Province Pills (compact grid matching reference layout) */}
-        <section className="space-y-1.5 border-t border-slate-800/70 pt-3">
-          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Province
+        {/* Province Pills */}
+        <section className="space-y-1.5 border-t border-stone-100 pt-3">
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+            Region / Province
           </h3>
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={() => setSelectedProvince(null)}
-              className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+              className={`rounded-lg border px-2.5 py-1 text-[11px] transition-colors ${
                 selectedProvince === null
-                  ? 'border-sky-500/60 bg-sky-500/15 font-medium text-sky-200'
-                  : 'border-slate-700/80 bg-[#101826] text-slate-300 hover:border-slate-600'
+                  ? 'border-[#0f766e]/40 bg-teal-50 font-semibold text-[#0f766e]'
+                  : 'border-stone-200 bg-[#F7F6F2] text-stone-600 hover:border-stone-300 hover:text-stone-900'
               }`}
             >
               All ({allSites.length})
@@ -191,10 +201,10 @@ export function LeftFilterRail({
                   key={province}
                   type="button"
                   onClick={() => setSelectedProvince(active ? null : province)}
-                  className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] transition-colors ${
                     active
-                      ? 'border-sky-500/60 bg-sky-500/15 font-medium text-sky-200'
-                      : 'border-slate-700/80 bg-[#101826] text-slate-300 hover:border-slate-600'
+                      ? 'border-[#0f766e]/40 bg-teal-50 font-semibold text-[#0f766e]'
+                      : 'border-stone-200 bg-[#F7F6F2] text-stone-600 hover:border-stone-300 hover:text-stone-900'
                   }`}
                 >
                   {PROVINCE_SHORT_LABELS[province] ?? province}{' '}
@@ -206,8 +216,8 @@ export function LeftFilterRail({
         </section>
 
         {/* Commodity */}
-        <section className="space-y-1.5 border-t border-slate-800/70 pt-3">
-          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+        <section className="space-y-1.5 border-t border-stone-100 pt-3">
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
             Commodity
           </h3>
           <div className="max-h-24 space-y-0.5 overflow-y-auto pr-1">
@@ -216,7 +226,7 @@ export function LeftFilterRail({
               return (
                 <label
                   key={commodity}
-                  className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-0.5 text-xs hover:bg-slate-800/50"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-0.5 text-xs hover:bg-stone-50"
                 >
                   <input
                     type="checkbox"
@@ -224,7 +234,7 @@ export function LeftFilterRail({
                     onChange={() => toggleCommodity(commodity)}
                     className="khazana-checkbox"
                   />
-                  <span className="truncate text-slate-300">{formatCommodity(commodity)}</span>
+                  <span className="truncate text-stone-700">{formatCommodity(commodity)}</span>
                 </label>
               );
             })}
@@ -232,20 +242,20 @@ export function LeftFilterRail({
         </section>
 
         {/* Satellite Analysis Overlays */}
-        <section className="space-y-2 border-t border-slate-800/70 pt-3">
+        <section className="space-y-2 border-t border-stone-100 pt-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Satellite Analysis
+            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+              Satellite Layers
             </h3>
             {activeOverlay ? (
               <button
                 type="button"
                 onClick={() => setOverlayVisible(!overlayVisible)}
                 aria-label={overlayVisible ? 'Hide overlay' : 'Show overlay'}
-                className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-200 hover:bg-slate-700"
+                className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-medium text-stone-700 hover:bg-stone-100"
               >
                 {overlayVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                {overlayVisible ? 'On' : 'Off'}
+                {overlayVisible ? 'Visible' : 'Hidden'}
               </button>
             ) : null}
           </div>
@@ -263,25 +273,23 @@ export function LeftFilterRail({
                   key={type}
                   type="button"
                   onClick={() => onSelectAnalysisLayer(type)}
-                  className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
                     isSelected
-                      ? 'border border-sky-500/40 bg-sky-500/12 text-sky-100'
-                      : 'text-slate-300 hover:bg-slate-800/50'
+                      ? 'border-[#0f766e]/35 bg-teal-50/80 font-medium text-teal-950'
+                      : 'border-transparent text-stone-700 hover:bg-stone-50'
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span
-                      className={`h-2 w-2 shrink-0 rounded-full border ${
-                        isSelected
-                          ? 'border-sky-300 bg-sky-400'
-                          : 'border-slate-500 bg-transparent'
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        isSelected ? 'bg-[#0f766e]' : 'border border-stone-300 bg-white'
                       }`}
                     />
                     <span className="truncate">{meta.shortLabel}</span>
                   </span>
                   {isRendered ? (
-                    <span className="ml-1 shrink-0 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-sky-300">
-                      On
+                    <span className="ml-1 shrink-0 rounded-full bg-[#0f766e]/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#0f766e]">
+                      Active
                     </span>
                   ) : null}
                 </button>
@@ -292,8 +300,8 @@ export function LeftFilterRail({
           {/* Opacity Slider */}
           <div className="space-y-1 pt-0.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400">Overlay Opacity</span>
-              <span className="font-mono text-slate-200 tabular-nums">
+              <span className="text-stone-500">Overlay Opacity</span>
+              <span className="font-mono font-medium text-stone-800 tabular-nums">
                 {Math.round(overlayOpacity * 100)}%
               </span>
             </div>
@@ -304,35 +312,35 @@ export function LeftFilterRail({
               value={Math.round(overlayOpacity * 100)}
               onChange={(e) => setOverlayOpacity(Number(e.target.value) / 100)}
               aria-label="Overlay opacity"
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-sky-400"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-stone-200 accent-[#0f766e]"
             />
           </div>
         </section>
 
         {/* Quick Curated Toggle */}
-        <section className="space-y-1.5 border-t border-slate-800/70 pt-3 pb-2">
-          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Quick Filter
+        <section className="space-y-1.5 border-t border-stone-100 pt-3">
+          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+            Curation Filter
           </h3>
-          <label className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-slate-800/50">
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-stone-50">
             <input
               type="checkbox"
               checked={isCuratedOnly}
               onChange={handleToggleCuratedOnly}
               className="khazana-checkbox"
             />
-            <span className="text-slate-300">Show Tier 1 &amp; 2 curated sites only</span>
+            <span className="text-stone-700">Tier 1 &amp; 2 curated sites only</span>
           </label>
         </section>
 
-        {/* Sites without coordinates yet (e.g. PK003 Nokkundi, PK005 Muslim Bagh) */}
+        {/* Sites without coordinates yet (PK003 Nokkundi, PK005 Muslim Bagh) */}
         {unmappedSites.length > 0 ? (
-          <section className="space-y-1.5 border-t border-slate-800/70 pt-3 pb-2">
+          <section className="space-y-1.5 border-t border-stone-100 pt-3 pb-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
                 Location Not Available
               </h3>
-              <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+              <span className="font-mono text-[10px] text-stone-400 tabular-nums">
                 {unmappedSites.length}
               </span>
             </div>
@@ -344,14 +352,14 @@ export function LeftFilterRail({
                     key={site.id}
                     type="button"
                     onClick={() => selectSite(site.id)}
-                    className={`flex w-full items-center justify-between rounded-md border px-2 py-1 text-left text-xs transition-colors ${
+                    className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
                       active
-                        ? 'border-sky-500/60 bg-sky-500/15 text-sky-100'
-                        : 'border-slate-800 bg-[#101826] text-slate-300 hover:border-slate-700'
+                        ? 'border-[#0f766e]/40 bg-teal-50 font-semibold text-teal-950'
+                        : 'border-stone-200 bg-[#F7F6F2] text-stone-700 hover:border-stone-300'
                     }`}
                   >
                     <span className="truncate font-medium">{site.name}</span>
-                    <span className="ml-2 shrink-0 text-[10px] text-slate-400">
+                    <span className="ml-2 shrink-0 text-[10px] text-stone-500">
                       {site.province}
                     </span>
                   </button>

@@ -52,16 +52,16 @@ export function ChatTab({
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-white">
       {/* Chat Header — NEVER hardcode a model name per Contract v4 */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-2.5">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
+      <div className="flex items-center justify-between border-b border-stone-100 px-4 py-2.5">
+        <div className="flex items-center gap-2 text-xs font-semibold text-stone-900">
           <span
-            className={`h-2 w-2 rounded-full ${isOffline ? 'bg-amber-400' : 'bg-emerald-400'}`}
+            className={`h-2 w-2 rounded-full ${isOffline ? 'bg-amber-500' : 'bg-[#0f766e]'}`}
           />
           <span>Geological Assistant</span>
         </div>
-        <span className="truncate text-[10px] text-slate-400">
+        <span className="truncate text-[10px] font-medium text-stone-500">
           {site ? site.name : 'No site selected'}
         </span>
       </div>
@@ -72,13 +72,13 @@ export function ChatTab({
           <div
             data-testid="offline-chat-notice"
             role="status"
-            className="space-y-2.5 rounded-lg border border-amber-500/35 bg-amber-500/10 p-3.5 text-amber-100"
+            className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-950"
           >
-            <div className="flex items-center gap-2 font-semibold text-amber-200">
-              <WifiOff className="h-4 w-4 shrink-0 text-amber-400" />
+            <div className="flex items-center gap-2 font-semibold text-amber-900">
+              <WifiOff className="h-4 w-4 shrink-0 text-amber-600" />
               <span>AI Geologist requires a live connection</span>
             </div>
-            <p className="text-[11px] leading-relaxed text-amber-100/90">
+            <p className="text-[11px] leading-relaxed text-amber-900/90">
               Offline Demo Mode is active. The interactive Pakistan map, filters, verified site
               details, 1-page Brief export, and all 45 pre-cached 10 km satellite overlays remain
               100% functional offline.
@@ -86,19 +86,19 @@ export function ChatTab({
             <button
               type="button"
               onClick={() => setDataMode('live')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/30"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 shadow-sm hover:bg-amber-100/50"
             >
               Switch to Live API
             </button>
           </div>
         ) : messages.length === 0 ? (
-          <div className="rounded-lg border border-slate-800 bg-[#0f172a]/75 p-3.5 text-slate-300">
-            <p className="font-medium text-slate-100">
+          <div className="rounded-xl border border-stone-200 bg-[#F7F6F2] p-3.5 text-stone-700">
+            <p className="font-semibold text-stone-900">
               {site
                 ? `Ask about ${site.name}'s geological records or satellite screening.`
                 : 'Select a mineral site on the map or ask a general question.'}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+            <p className="mt-1.5 text-[11px] leading-relaxed text-stone-500">
               Answers are grounded in stored geological records and Earth Engine screening analyses
               with clickable source citations.
             </p>
@@ -111,18 +111,18 @@ export function ChatTab({
             className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
           >
             <div
-              className={`max-w-[92%] rounded-lg px-3 py-2.5 leading-relaxed ${
+              className={`max-w-[92%] rounded-xl px-3.5 py-2.5 leading-relaxed ${
                 msg.role === 'user'
-                  ? 'border border-slate-700 bg-slate-800 text-slate-100'
-                  : 'border border-slate-800 bg-[#0f172a] text-slate-200'
+                  ? 'bg-[#0f766e] text-white shadow-sm'
+                  : 'border border-stone-200 bg-[#F7F6F2] text-stone-800'
               }`}
             >
               {msg.role === 'assistant' ? (
-                <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold text-emerald-400">
+                <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold text-[#0f766e]">
                   <span>Geological Assistant</span>
                   {/* Show model ONLY if returned by API, never hardcoded */}
                   {msg.model ? (
-                    <span className="font-mono font-normal text-slate-400">{msg.model}</span>
+                    <span className="font-mono font-normal text-stone-500">{msg.model}</span>
                   ) : null}
                 </div>
               ) : null}
@@ -131,7 +131,7 @@ export function ChatTab({
 
               {/* Clickable source citations */}
               {msg.sources.length > 0 ? (
-                <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-slate-800 pt-2">
+                <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-stone-200 pt-2">
                   {msg.sources.map((src, idx) => {
                     const safeUrl = sanitizeExternalUrl(src.source_url);
                     return safeUrl ? (
@@ -140,7 +140,7 @@ export function ChatTab({
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300 hover:bg-sky-500/20"
+                        className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#0f766e] shadow-sm hover:bg-teal-50"
                       >
                         <span>{src.source_name}</span>
                         <ExternalLink className="h-2.5 w-2.5" />
@@ -148,7 +148,7 @@ export function ChatTab({
                     ) : (
                       <span
                         key={`${src.source_name}-${idx}`}
-                        className="inline-flex items-center rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[10px] text-slate-300"
+                        className="inline-flex items-center rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[10px] text-stone-700"
                       >
                         {src.source_name}
                       </span>
@@ -165,7 +165,7 @@ export function ChatTab({
                       key={analysis.analysis_id}
                       type="button"
                       onClick={() => onActivateOverlay(analysis)}
-                      className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                      className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-[#0f766e] hover:bg-teal-100"
                     >
                       <Layers className="h-2.5 w-2.5" />
                       Show {analysis.analysis_type.replace('_', ' ')} overlay
@@ -178,8 +178,8 @@ export function ChatTab({
         ))}
 
         {isSending ? (
-          <div className="flex items-center gap-2 text-slate-400">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+          <div className="flex items-center gap-2 text-stone-500">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0f766e]" />
             <span>Reviewing site records...</span>
           </div>
         ) : null}
@@ -197,7 +197,7 @@ export function ChatTab({
       </div>
 
       {/* Starter chips + Composer */}
-      <div className="border-t border-slate-800/90 bg-[#0b1120] p-3">
+      <div className="border-t border-stone-100 bg-[#F7F6F2] p-3">
         <div className="mb-2 flex flex-wrap gap-1.5">
           {STARTER_PROMPTS.map((prompt) => (
             <button
@@ -205,7 +205,7 @@ export function ChatTab({
               type="button"
               disabled={isOffline || isSending}
               onClick={() => handlePromptClick(prompt)}
-              className="rounded-md border border-slate-700/80 bg-slate-800/70 px-2 py-1 text-[10px] font-medium text-slate-300 hover:border-slate-600 hover:bg-slate-700/80 disabled:cursor-not-allowed disabled:opacity-45"
+              className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[10px] font-medium text-stone-700 shadow-sm hover:border-stone-300 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {prompt}
             </button>
@@ -226,13 +226,13 @@ export function ChatTab({
                   : 'Ask the Geological Assistant...'
             }
             aria-label="Ask the AI Geologist"
-            className="h-9 flex-1 rounded-md border border-slate-700/80 bg-[#0f172a] px-3 text-xs text-slate-100 placeholder-slate-400 focus:border-sky-500/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-9 flex-1 rounded-lg border border-stone-200 bg-white px-3 text-xs text-stone-900 placeholder-stone-400 focus:border-[#0f766e] focus:outline-none disabled:cursor-not-allowed disabled:bg-stone-100 disabled:opacity-60"
           />
           <button
             type="submit"
             disabled={isOffline || !draft.trim() || isSending}
             aria-label="Send message"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-sky-600 text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0f766e] text-white shadow-sm transition-colors hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Send className="h-4 w-4" />
           </button>

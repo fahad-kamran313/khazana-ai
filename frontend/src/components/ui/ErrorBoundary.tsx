@@ -37,23 +37,23 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div
           role="alert"
-          className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#0b1120] p-6 text-center text-slate-200"
+          className="flex h-full w-full flex-col items-center justify-center gap-3 bg-white p-6 text-center text-stone-800"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600">
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-100">
+            <p className="text-sm font-semibold text-stone-900">
               {this.props.panelName} encountered an error
             </p>
-            <p className="max-w-xs text-xs text-slate-400">
+            <p className="max-w-xs text-xs text-stone-500">
               {this.state.errorMessage ?? 'This panel failed to render. Other panels remain active.'}
             </p>
           </div>
           <button
             type="button"
             onClick={this.handleReset}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 shadow-sm hover:bg-stone-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Reload Panel

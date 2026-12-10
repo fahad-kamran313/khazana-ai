@@ -1,4 +1,4 @@
-import { Compass, Download, Search, Wifi, WifiOff, X } from 'lucide-react';
+import { ChevronRight, Compass, Download, Search, Wifi, WifiOff, X } from 'lucide-react';
 import type { HealthStatus } from '../../api/dataSource';
 import { HealthIndicator } from '../../features/health/HealthIndicator';
 import { useAppStore } from '../../store/useAppStore';
@@ -16,56 +16,66 @@ export function TopBar({ health, totalCount, filteredCount, onExportBrief }: Top
   const dataMode = useAppStore((s) => s.dataMode);
   const setDataMode = useAppStore((s) => s.setDataMode);
   const selectedSiteId = useAppStore((s) => s.selectedSiteId);
+  const selectedProvince = useAppStore((s) => s.selectedProvince);
 
   return (
-    <header className="no-print flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-800/90 bg-[#0b1120] px-4">
-      {/* Brand + Health */}
-      <div className="flex shrink-0 items-center gap-2.5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
-          <Compass className="h-4 w-4" />
-        </div>
-        <div className="leading-tight">
-          <div className="flex items-center gap-2 whitespace-nowrap">
-            <span className="text-sm font-bold tracking-wide text-slate-100">
-              KHAZANA <span className="text-emerald-400">AI</span>
-            </span>
-            <span className="hidden text-xs text-slate-400 xl:inline">
-              Pakistan Mineral Explorer
-            </span>
+    <header className="no-print flex h-14 shrink-0 items-center justify-between gap-4 border-b border-stone-200/90 bg-white px-5">
+      {/* Brand + Editorial Breadcrumb (Grid Atlas style) */}
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex items-center gap-2.5 whitespace-nowrap">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f766e] text-white shadow-sm">
+            <Compass className="h-4 w-4" />
           </div>
-          <HealthIndicator health={health} dataMode={dataMode} />
+          <span className="text-[15px] font-semibold tracking-tight text-stone-900">
+            Khazana AI
+          </span>
         </div>
+
+        <nav
+          aria-label="Breadcrumb"
+          className="hidden items-center gap-1.5 border-l border-stone-200 pl-3 text-xs text-stone-500 lg:flex"
+        >
+          <span>Pakistan Mineral Explorer</span>
+          <ChevronRight className="h-3.5 w-3.5 text-stone-400" />
+          <span>Site Discovery</span>
+          <ChevronRight className="h-3.5 w-3.5 text-stone-400" />
+          <span className="font-medium text-stone-800">
+            {selectedProvince ?? 'All Regions'}
+          </span>
+        </nav>
       </div>
 
-      {/* Centre Search */}
+      {/* Centre Search Pill */}
       <div className="relative flex w-full max-w-md items-center">
-        <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-stone-400" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={`Search ${totalCount} sites, commodities, districts...`}
+          placeholder={`Search ${totalCount} mineral sites, commodities, provinces...`}
           aria-label="Search mineral sites"
-          className="h-8 w-full rounded-md border border-slate-700/80 bg-[#0f172a] pl-8 pr-16 text-xs text-slate-100 placeholder-slate-400 focus:border-emerald-500/60 focus:outline-none"
+          className="h-9 w-full rounded-full border border-stone-200 bg-[#F7F6F2] pl-9 pr-16 text-xs text-stone-900 placeholder-stone-400 transition-colors focus:border-[#0f766e] focus:bg-white focus:outline-none"
         />
         {searchQuery ? (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label="Clear search"
-            className="absolute right-2 rounded p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="absolute right-2.5 rounded-full p-0.5 text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <span className="pointer-events-none absolute right-2.5 font-mono text-[10px] text-slate-400 tabular-nums">
+          <span className="pointer-events-none absolute right-3 font-mono text-[10px] font-medium text-stone-500 tabular-nums">
             {filteredCount}/{totalCount}
           </span>
         )}
       </div>
 
-      {/* Right Controls: Offline Toggle + Export Brief */}
-      <div className="flex shrink-0 items-center gap-2.5">
+      {/* Right Status + Offline Switch + Forest-Teal Export Brief CTA */}
+      <div className="flex shrink-0 items-center gap-2">
+        <HealthIndicator health={health} dataMode={dataMode} />
+
         <button
           type="button"
           onClick={() => setDataMode(dataMode === 'offline' ? 'live' : 'offline')}
@@ -75,21 +85,21 @@ export function TopBar({ health, totalCount, filteredCount, onExportBrief }: Top
               ? 'Running on local /demo-data/ bundle. Click to switch to live FastAPI.'
               : 'Connected to live FastAPI mode. Click to switch to offline demo bundle.'
           }
-          className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+          className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
             dataMode === 'offline'
-              ? 'border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+              ? 'border-stone-200 bg-[#F7F6F2] text-stone-700 hover:bg-stone-200/60'
+              : 'border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100/70'
           }`}
         >
           {dataMode === 'offline' ? (
             <>
-              <WifiOff className="h-3.5 w-3.5" />
-              <span>Offline Demo</span>
+              <Wifi className="h-3.5 w-3.5 text-[#0f766e]" />
+              <span>Use Live API</span>
             </>
           ) : (
             <>
-              <Wifi className="h-3.5 w-3.5" />
-              <span>Live API</span>
+              <WifiOff className="h-3.5 w-3.5 text-amber-600" />
+              <span>Use Offline</span>
             </>
           )}
         </button>
@@ -99,9 +109,9 @@ export function TopBar({ health, totalCount, filteredCount, onExportBrief }: Top
           onClick={onExportBrief}
           disabled={!selectedSiteId}
           data-testid="topbar-export-brief"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800/90 px-3 text-xs font-semibold text-slate-100 transition-colors hover:border-slate-600 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0f766e] px-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Download className="h-3.5 w-3.5 text-emerald-400" />
+          <Download className="h-3.5 w-3.5" />
           <span>Export Brief</span>
         </button>
       </div>

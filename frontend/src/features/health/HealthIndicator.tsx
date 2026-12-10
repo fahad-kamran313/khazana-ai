@@ -10,23 +10,22 @@ export function HealthIndicator({ health, dataMode }: HealthIndicatorProps) {
   const isLiveOnline = dataMode === 'live' && health?.online === true;
 
   return (
-    <div className="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-slate-400">
-      <span className="hidden sm:inline">Status:</span>
+    <span
+      data-testid="health-indicator"
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+        isLiveOnline
+          ? 'border-teal-200 bg-teal-50 text-teal-800'
+          : 'border-amber-200 bg-amber-50 text-amber-800'
+      }`}
+    >
       <span
-        data-testid="health-indicator"
-        className={`inline-flex items-center gap-1 font-medium ${
-          isLiveOnline ? 'text-emerald-400' : 'text-amber-300'
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+          isLiveOnline ? 'bg-teal-600' : 'bg-amber-500'
         }`}
-      >
-        <span
-          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-            isLiveOnline ? 'bg-emerald-400' : 'bg-amber-400'
-          }`}
-        />
-        <span className="truncate">
-          {health?.message ?? (dataMode === 'offline' ? 'Offline Demo Mode' : 'Checking...')}
-        </span>
+      />
+      <span className="truncate">
+        {health?.message ?? (dataMode === 'offline' ? 'Offline Demo Mode' : 'Checking...')}
       </span>
-    </div>
+    </span>
   );
 }

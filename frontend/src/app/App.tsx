@@ -220,7 +220,7 @@ export function App() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#070b14] text-slate-100 print:h-auto print:overflow-visible print:bg-white">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#F7F6F2] text-stone-900 print:h-auto print:overflow-visible print:bg-white">
       <TopBar
         health={healthQuery.data}
         totalCount={allSites.length}
@@ -229,7 +229,7 @@ export function App() {
       />
 
       {sitesQuery.isError ? (
-        <div className="no-print border-b border-slate-800 bg-[#0b1120] px-4 py-2">
+        <div className="no-print border-b border-stone-200 bg-white px-5 py-2">
           <ErrorBanner
             compact
             message="Failed to load mineral sites. Switch to Offline Demo mode in the top bar or retry."
@@ -238,7 +238,7 @@ export function App() {
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden print:block print:overflow-visible">
+      <div className="flex min-h-0 flex-1 gap-3 overflow-hidden p-3 print:block print:overflow-visible print:p-0">
         <ErrorBoundary panelName="Filter & Layer Rail">
           <LeftFilterRail
             allSites={allSites}

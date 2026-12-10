@@ -10,8 +10,8 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #070b14;
-    color: #e2e8f0;
+    background-color: #f7f6f2;
+    color: #1c1917;
   }
 }
 
@@ -19,118 +19,137 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom dark checkboxes matching dark-slate UI */
+/* Custom editorial light checkboxes (forest-teal accent matching Grid Atlas) */
 input[type='checkbox'].khazana-checkbox {
   appearance: none;
   -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  border: 1px solid #475569;
-  background-color: #0f172a;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1.5px solid #d6d3d1;
+  background-color: #ffffff;
   display: inline-grid;
   place-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+input[type='checkbox'].khazana-checkbox:hover {
+  border-color: #0f766e;
 }
 input[type='checkbox'].khazana-checkbox:checked {
-  background-color: #10b981;
-  border-color: #10b981;
+  background-color: #0f766e;
+  border-color: #0f766e;
 }
 input[type='checkbox'].khazana-checkbox:checked::after {
   content: '';
   width: 8px;
   height: 5px;
-  border-left: 2px solid #070b14;
-  border-bottom: 2px solid #070b14;
+  border-left: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
   transform: rotate(-45deg) translate(1px, -1px);
 }
 
-/* Subtle dark scrollbars */
+/* Subtle warm-stone scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b1120;
+  background: #f7f6f2;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #d6d3d1;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #a8a29e;
 }
 
-/* MapLibre popup & attribution polish */
+/* MapLibre attribution & frosted-white floating map callouts */
 .maplibregl-ctrl-attrib {
-  background: rgba(11, 17, 27, 0.78) !important;
-  color: #94a3b8 !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #57534e !important;
   font-size: 10px !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(231, 229, 228, 0.9) !important;
 }
 .maplibregl-ctrl-attrib a {
-  color: #cbd5e1 !important;
+  color: #1c1917 !important;
 }
 
 .khazana-belt-pill {
-  background: rgba(11, 17, 27, 0.9);
-  color: #e2e8f0;
-  border: 1px solid color-mix(in srgb, var(--belt-accent, #38bdf8) 55%, #1e293b);
-  border-radius: 5px;
-  padding: 3px 8px;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #1c1917;
+  border: 1px solid #e7e5e4;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  transition: transform 0.16s ease, opacity 0.22s ease, background-color 0.16s ease;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(8px);
+  transition: transform 0.16s ease, opacity 0.22s ease, box-shadow 0.16s ease;
+}
+.khazana-belt-pill::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--belt-accent, #0f766e);
+  flex-shrink: 0;
 }
 .khazana-belt-pill:hover {
-  background: rgba(18, 28, 45, 0.98);
+  background: #ffffff;
   transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
 }
 
 .khazana-map-popup .maplibregl-popup-content {
-  background: rgba(11, 17, 27, 0.95);
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 6px 10px;
-  color: #e2e8f0;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #e7e5e4;
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #1c1917;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
 }
 .khazana-map-popup .maplibregl-popup-tip {
-  border-top-color: rgba(11, 17, 27, 0.95);
+  border-top-color: rgba(255, 255, 255, 0.97);
 }
 .khazana-tooltip-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #f8fafc;
+  color: #111827;
 }
 .khazana-tooltip-meta {
-  font-size: 10px;
-  color: #94a3b8;
+  font-size: 10.5px;
+  color: #57534e;
   margin-top: 2px;
 }
 
 @keyframes khazana-radar-pulse {
   0% {
     transform: scale(0.55);
-    opacity: 0.85;
+    opacity: 0.9;
   }
   100% {
-    transform: scale(2.15);
+    transform: scale(2.25);
     opacity: 0;
   }
 }
 
 .khazana-pulse-ring {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 9999px;
-  background: rgba(56, 189, 248, 0.28);
-  border: 2px solid rgba(125, 211, 252, 0.85);
+  background: rgba(13, 148, 136, 0.28);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.55);
   pointer-events: none;
   will-change: transform, opacity;
   animation: khazana-radar-pulse 1.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
