@@ -5,9 +5,10 @@ from pathlib import Path
 from typing import Callable
 
 import ee
+import google.auth
 import httpx
 
-from database import settings
+from config import get_setting
 
 logger = logging.getLogger(__name__)
 
@@ -36,19 +37,16 @@ ANALYSIS_DATE_RANGES: dict[str, str] = {
     "regional_anomaly": S2_DATE_RANGE,
 }
 
+EE_SCOPES = [
+    "https://www.googleapis.com/auth/earthengine",
+    "https://www.googleapis.com/auth/cloud-platform",
+]
+
 _ee_initialized = False
 
 
 class EarthEngineError(RuntimeError):
     """Raised when Google Earth Engine initialization or computation fails."""
-
-
-def _get_setting(key: str) -> str | None:
-    value = settings.get(key) or os.environ.get(key)
-    if value is None:
-        return None
-    cleaned = str(value).strip()
-    return cleaned or None
 
 
 def initialize_earth_engine() -> None:
@@ -57,9 +55,9 @@ def initialize_earth_engine() -> None:
     if _ee_initialized:
         return
 
-    project = _get_setting("EE_PROJECT") or _get_setting("GOOGLE_CLOUD_PROJECT")
-    service_account = _get_setting("EE_SERVICE_ACCOUNT")
-    key_file_raw = _get_setting("EE_PRIVATE_KEY_FILE") or _get_setting(
+    project = get_setting("EE_PROJECT") or get_setting("GOOGLE_CLOUD_PROJECT")
+    service_account = get_setting("EE_SERVICE_ACCOUNT")
+    key_file_raw = get_setting("EE_PRIVATE_KEY_FILE") or get_setting(
         "GOOGLE_APPLICATION_CREDENTIALS"
     )
 
@@ -89,6 +87,10 @@ def initialize_earth_engine() -> None:
                 ee.Initialize(credentials=credentials, project=project)
             else:
                 ee.Initialize(credentials=credentials)
+        elif project and os.environ.get("K_SERVICE"):
+            # On Cloud Run the attached service account signs in, so no key file is needed.
+            credentials, _ = google.auth.default(scopes=EE_SCOPES)
+            ee.Initialize(credentials=credentials, project=project)
         elif project:
             ee.Initialize(project=project)
         else:
@@ -235,7 +237,7 @@ def build_terrain_explanation(
     else:
         relief = "steep, rugged terrain"
 
-    location_label = site_name or "the selected site"
+    location_label = site_name or "the selected location"
     return (
         f"Within {radius_km} km of {location_label}, SRTM 30 m elevation averages "
         f"{mean_elev:.1f} m (peaking at {max_elev:.1f} m) with an average slope of "
@@ -262,7 +264,7 @@ def build_iron_oxide_explanation(
     else:
         level = "low ferric iron-oxide response compared to the surrounding region"
 
-    location_label = site_name or "the selected site"
+    location_label = site_name or "the selected location"
     return (
         f"Within {radius_km} km of {location_label}, the cloud-masked Sentinel-2 iron-oxide "
         f"ratio (B4/B2) averages {mean_val:.2f} (max {max_val:.2f}), placing it at the "
@@ -290,7 +292,7 @@ def build_clay_alteration_explanation(
     else:
         level = "low hydroxyl/clay signal compared to the surrounding region"
 
-    location_label = site_name or "the selected site"
+    location_label = site_name or "the selected location"
     return (
         f"Within {radius_km} km of {location_label}, the cloud-masked Sentinel-2 SWIR clay "
         f"alteration ratio (B11/B12) averages {mean_val:.2f} (max {max_val:.2f}), at the "
@@ -326,7 +328,7 @@ def build_ndvi_explanation(
             "prioritize terrain and geological reports over bare-rock mineral ratios"
         )
 
-    location_label = site_name or "the selected site"
+    location_label = site_name or "the selected location"
     return (
         f"Within {radius_km} km of {location_label}, cloud-masked Sentinel-2 NDVI averages "
         f"{mean_val:.3f} with {veg_pct:.1f}% vegetated area (NDVI > {VEGETATED_NDVI_THRESHOLD:.1f}), "
@@ -353,7 +355,7 @@ def build_regional_anomaly_explanation(
     else:
         contrast = "values below the regional background"
 
-    location_label = site_name or "the selected site"
+    location_label = site_name or "the selected location"
     return (
         f"Within {radius_km} km of {location_label}, the combined Sentinel-2 iron-oxide and "
         f"clay-alteration signal has a regional z-score of {z_score:+.2f} ({pct:.1f}th "
@@ -364,11 +366,19 @@ def build_regional_anomaly_explanation(
 
 
 def _overlay_storage_path(
-    site_id: str,
+    site_id: str | None,
     analysis_type: str,
     radius_km: int,
     locality_id: str | None = None,
+    *,
+    lat: float | None = None,
+    lon: float | None = None,
 ) -> str:
+    """Storage key for an overlay PNG. Point analyses (no site) are namespaced by coordinate."""
+    if site_id is None:
+        lat_token = f"{lat:.4f}".replace("-", "m") if lat is not None else "na"
+        lon_token = f"{lon:.4f}".replace("-", "m") if lon is not None else "na"
+        return f"points/{lat_token}_{lon_token}/{analysis_type}_{radius_km}km.png"
     if locality_id:
         return f"{site_id}/{locality_id}_{analysis_type}_{radius_km}km.png"
     return f"{site_id}/{analysis_type}_{radius_km}km.png"
@@ -379,7 +389,7 @@ def compute_terrain_analysis(
     lat: float,
     lon: float,
     radius_km: int,
-    site_id: str,
+    site_id: str | None = None,
     site_name: str | None = None,
     locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
@@ -433,7 +443,9 @@ def compute_terrain_analysis(
             image=dem,
             region=region,
             vis_params={"min": min_vis, "max": max_vis, "palette": TERRAIN_PALETTE},
-            storage_path=_overlay_storage_path(site_id, "terrain", radius_km, locality_id),
+            storage_path=_overlay_storage_path(
+                site_id, "terrain", radius_km, locality_id, lat=lat, lon=lon
+            ),
             legend={"label": "Elevation (m)", "min": min_vis, "max": max_vis},
             overlay_uploader=overlay_uploader,
         )
@@ -451,7 +463,7 @@ def compute_iron_oxide_analysis(
     lat: float,
     lon: float,
     radius_km: int,
-    site_id: str,
+    site_id: str | None = None,
     site_name: str | None = None,
     locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
@@ -521,7 +533,9 @@ def compute_iron_oxide_analysis(
             image=iron,
             region=local_region,
             vis_params={"min": 0.8, "max": 2.5, "palette": MINERAL_PALETTE},
-            storage_path=_overlay_storage_path(site_id, "iron_oxide", radius_km, locality_id),
+            storage_path=_overlay_storage_path(
+                site_id, "iron_oxide", radius_km, locality_id, lat=lat, lon=lon
+            ),
             legend={"label": "Iron oxide index (B4/B2)", "min": 0.8, "max": 2.5},
             overlay_uploader=overlay_uploader,
         )
@@ -539,7 +553,7 @@ def compute_clay_alteration_analysis(
     lat: float,
     lon: float,
     radius_km: int,
-    site_id: str,
+    site_id: str | None = None,
     site_name: str | None = None,
     locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
@@ -609,7 +623,9 @@ def compute_clay_alteration_analysis(
             image=clay,
             region=local_region,
             vis_params={"min": 0.8, "max": 2.2, "palette": MINERAL_PALETTE},
-            storage_path=_overlay_storage_path(site_id, "clay_alteration", radius_km, locality_id),
+            storage_path=_overlay_storage_path(
+                site_id, "clay_alteration", radius_km, locality_id, lat=lat, lon=lon
+            ),
             legend={"label": "Clay alteration index (B11/B12)", "min": 0.8, "max": 2.2},
             overlay_uploader=overlay_uploader,
         )
@@ -627,7 +643,7 @@ def compute_ndvi_analysis(
     lat: float,
     lon: float,
     radius_km: int,
-    site_id: str,
+    site_id: str | None = None,
     site_name: str | None = None,
     locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
@@ -677,7 +693,9 @@ def compute_ndvi_analysis(
             image=ndvi,
             region=local_region,
             vis_params={"min": -0.2, "max": 0.8, "palette": NDVI_PALETTE},
-            storage_path=_overlay_storage_path(site_id, "ndvi", radius_km, locality_id),
+            storage_path=_overlay_storage_path(
+                site_id, "ndvi", radius_km, locality_id, lat=lat, lon=lon
+            ),
             legend={"label": "NDVI", "min": -0.2, "max": 0.8},
             overlay_uploader=overlay_uploader,
         )
@@ -695,7 +713,7 @@ def compute_regional_anomaly_analysis(
     lat: float,
     lon: float,
     radius_km: int,
-    site_id: str,
+    site_id: str | None = None,
     site_name: str | None = None,
     locality_id: str | None = None,
     overlay_uploader: Callable[[str, bytes], str | None] | None = None,
@@ -785,7 +803,9 @@ def compute_regional_anomaly_analysis(
             image=z_image,
             region=local_region,
             vis_params={"min": -2.0, "max": 3.0, "palette": MINERAL_PALETTE},
-            storage_path=_overlay_storage_path(site_id, "regional_anomaly", radius_km, locality_id),
+            storage_path=_overlay_storage_path(
+                site_id, "regional_anomaly", radius_km, locality_id, lat=lat, lon=lon
+            ),
             legend={"label": "Regional alteration z-score", "min": -2.0, "max": 3.0},
             overlay_uploader=overlay_uploader,
         )

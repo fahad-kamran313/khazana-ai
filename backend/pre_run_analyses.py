@@ -1,9 +1,11 @@
 import argparse
-import os
+import logging
 from typing import Any, Callable
 
 from analysis_service import run_site_analysis
 from earth_engine import ANALYSIS_COMPUTERS
+
+logger = logging.getLogger("khazana.pre_run")
 
 DEFAULT_ANALYSIS_TYPES = [
     "terrain",
@@ -44,7 +46,7 @@ def pre_run_analyses(
     targets: list[dict[str, Any]] = []
     for site in sites:
         if site.get("lat") is None or site.get("lon") is None:
-            print(f"[SKIP] {site['id']} ({site.get('name', '')}) — missing coordinates")
+            logger.info(f"[SKIP] {site['id']} ({site.get('name', '')}) — missing coordinates")
             summary["skipped"] += len(types_to_run)
             continue
         targets.append(
@@ -70,8 +72,7 @@ def pre_run_analyses(
                 localities = [loc for loc in localities if loc.get("site_id") in allowed]
             for loc in localities:
                 if loc.get("lat") is None or loc.get("lon") is None:
-                    print(
-                        f"[SKIP] {loc['site_id']}/{loc['id']} ({loc.get('name', '')}) — missing coordinates"
+                    logger.info(f"[SKIP] {loc['site_id']}/{loc['id']} ({loc.get('name', '')}) — missing coordinates"
                     )
                     summary["skipped"] += len(types_to_run)
                     continue
@@ -83,12 +84,12 @@ def pre_run_analyses(
                     }
                 )
         except Exception as exc:
-            print(f"[WARN] Could not read mineral_localities: {type(exc).__name__}")
+            logger.warning("Could not read mineral_localities: %s", type(exc).__name__)
 
     for target in targets:
         for atype in types_to_run:
             if dry_run:
-                print(f"[DRY-RUN] {target['label']} -> {atype} ({radius_km} km)")
+                logger.info(f"[DRY-RUN] {target['label']} -> {atype} ({radius_km} km)")
                 summary["skipped"] += 1
                 continue
 
@@ -109,10 +110,10 @@ def pre_run_analyses(
                     summary["computed"] += 1
                     tag = "COMPUTED"
                 overlay_state = "overlay=yes" if body.get("overlay") else "overlay=null"
-                print(f"[{tag}] {target['label']} -> {atype} ({radius_km} km, {overlay_state})")
+                logger.info(f"[{tag}] {target['label']} -> {atype} ({radius_km} km, {overlay_state})")
             else:
                 summary["failed"] += 1
-                print(
+                logger.error(
                     f"[FAIL {status_code}] {target['label']} -> {atype}: "
                     f"{body.get('code')} - {body.get('error')}"
                 )
@@ -154,14 +155,12 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    from database import settings, supabase
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    from config import get_setting
+    from database import supabase
 
     analysis_types = [t.strip() for t in args.types.split(",") if t.strip()]
-    overlay_bucket = (
-        settings.get("SUPABASE_OVERLAY_BUCKET")
-        or os.environ.get("SUPABASE_OVERLAY_BUCKET")
-        or None
-    )
+    overlay_bucket = get_setting("SUPABASE_OVERLAY_BUCKET")
 
     summary = pre_run_analyses(
         supabase,
@@ -172,9 +171,9 @@ def main() -> None:
         dry_run=args.dry_run,
         overlay_bucket=overlay_bucket,
     )
-    print(
-        f"Done: computed={summary['computed']}, cached={summary['cached']}, "
-        f"skipped={summary['skipped']}, failed={summary['failed']}"
+    logger.info(
+        "Done: computed=%s, cached=%s, skipped=%s, failed=%s",
+        summary["computed"], summary["cached"], summary["skipped"], summary["failed"],
     )
 
 

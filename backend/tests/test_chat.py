@@ -1,14 +1,25 @@
-from datetime import datetime, timezone
+"""Agent loop, tool execution and provider adapter tests. No live LLM calls."""
+
+from __future__ import annotations
+
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-import uuid
 
 import anthropic
-from fastapi.testclient import TestClient
 import pytest
 
 import earth_engine
+import main
+from chat_service import _clean_plain_text
+from conftest import (
+    DOCUMENT_CHAGAI,
+    LOCALITY_SOLA,
+    SITE_MUSLIM_BAGH,
+    SITE_REKO_DIQ,
+    SITE_SWAT,
+    mock_terrain_result,
+)
 from llm_provider import (
     AnthropicProvider,
     GeminiProvider,
@@ -17,226 +28,20 @@ from llm_provider import (
     LLMResponse,
     ToolCall,
 )
-import main
 
-
-# Clearly labeled local-only mock fixtures (never written to shared Supabase).
-MOCK_CURATED_SITE = {
-    "id": "mock-reko-diq",
-    "name": "Mock Reko Diq",
-    "commodity": "copper_gold",
-    "commodity_group": "metal",
-    "deposit_type": "porphyry",
-    "status": "development",
-    "province": "Balochistan",
-    "district": "Chagai",
-    "lat": 29.1234,
-    "lon": 62.0567,
-    "location_precision": "exact",
-    "tier": 1,
-    "verified": True,
-    "data_origin": "curated",
-    "summary": "Mock porphyry copper-gold system in Chagai volcanic arc.",
-    "source_name": "USGS Open-File Report (Mock)",
-    "source_url": "https://pubs.usgs.gov/mock-reko-diq",
-}
-
-MOCK_UNVERIFIED_SITE = {
-    "id": "mock-swat-site",
-    "name": "Mock Swat Occurrence",
-    "commodity": "emerald",
-    "commodity_group": "gemstone",
-    "deposit_type": None,
-    "status": "occurrence",
-    "province": "Khyber Pakhtunkhwa",
-    "district": "Swat",
-    "lat": 34.7717,
-    "lon": 72.3602,
-    "location_precision": "area",
-    "tier": 3,
-    "verified": False,
-    "data_origin": "usgs",
-    "summary": None,
-    "source_name": None,
-    "source_url": None,
-}
-
-MOCK_DOCUMENTS = [
-    {
-        "id": 101,
-        "title": "Chagai Porphyry Belt Reconnaissance (Mock)",
-        "file_name": "mock_chagai_report.pdf",
-        "page": 12,
-        "site_id": "mock-reko-diq",
-        "source_name": "USGS Publications Warehouse (Mock)",
-        "source_url": "https://pubs.usgs.gov/mock-chagai-belt",
-        "text": "Hydrothermal clay and iron-oxide alteration halos occur across the Chagai arc.",
-    }
-]
-
-
-class MockChatSupabaseQuery:
-    """In-memory mock Supabase query builder supporting sites, documents, analyses, and chat_messages."""
-
-    def __init__(self, db: dict, table_name: str):
-        self._db = db
-        self._table_name = table_name
-        self._select_expr: str | None = None
-        self._filters: list[tuple[str, str, object]] = []
-        self._text_query: str | None = None
-        self._order_col: str | None = None
-        self._order_desc = False
-        self._limit: int | None = None
-        self._insert_rows: list[dict] | None = None
-        self._upsert_row: dict | None = None
-        self._on_conflict: list[str] = []
-
-    def select(self, expr: str):
-        self._select_expr = expr
-        return self
-
-    def eq(self, column: str, value):
-        self._filters.append(("eq", column, value))
-        return self
-
-    def gte(self, column: str, value):
-        self._filters.append(("gte", column, value))
-        return self
-
-    def lte(self, column: str, value):
-        self._filters.append(("lte", column, value))
-        return self
-
-    def text_search(self, column: str, query: str, options: dict | None = None):
-        self._text_query = query.lower()
-        return self
-
-    def order(self, column: str, desc: bool = False):
-        self._order_col = column
-        self._order_desc = desc
-        return self
-
-    def limit(self, count: int):
-        self._limit = count
-        return self
-
-    def insert(self, rows: dict | list[dict]):
-        self._insert_rows = [dict(r) for r in (rows if isinstance(rows, list) else [rows])]
-        return self
-
-    def upsert(self, row: dict, on_conflict: str = ""):
-        self._upsert_row = dict(row)
-        self._on_conflict = [c.strip() for c in on_conflict.split(",") if c.strip()]
-        return self
-
-    def _matches(self, row: dict) -> bool:
-        for op, col, val in self._filters:
-            cur = row.get(col)
-            if op == "eq" and cur != val:
-                return False
-            if op == "gte" and (cur is None or cur < val):
-                return False
-            if op == "lte" and (cur is None or cur > val):
-                return False
-        if self._text_query is not None:
-            haystack = f"{row.get('title', '')} {row.get('text', '')}".lower()
-            tokens = [tok for tok in self._text_query.split() if tok]
-            if not any(tok in haystack for tok in tokens):
-                return False
-        return True
-
-    def execute(self):
-        table = self._db[self._table_name]
-
-        if self._insert_rows is not None:
-            inserted = []
-            for row in self._insert_rows:
-                row.setdefault("id", len(table) + 1)
-                row.setdefault(
-                    "created_at",
-                    datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                )
-                table.append(row)
-                inserted.append(dict(row))
-            return SimpleNamespace(data=inserted)
-
-        if self._upsert_row is not None:
-            row = dict(self._upsert_row)
-            existing_idx = None
-            if self._on_conflict:
-                for idx, candidate in enumerate(table):
-                    if all(candidate.get(k) == row.get(k) for k in self._on_conflict):
-                        existing_idx = idx
-                        break
-            if existing_idx is not None:
-                merged = {**table[existing_idx], **row}
-                table[existing_idx] = merged
-                return SimpleNamespace(data=[dict(merged)])
-            row.setdefault("id", str(uuid.uuid4()))
-            row.setdefault(
-                "created_at",
-                datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-            )
-            table.append(row)
-            return SimpleNamespace(data=[dict(row)])
-
-        rows = [dict(r) for r in table if self._matches(r)]
-
-        if self._order_col:
-            rows.sort(key=lambda r: r.get(self._order_col, 0), reverse=self._order_desc)
-
-        if (
-            self._table_name == "mineral_sites"
-            and self._select_expr
-            and "analyses(count)" in self._select_expr
-        ):
-            for site in rows:
-                count = sum(1 for a in self._db["analyses"] if a.get("site_id") == site["id"])
-                site["analyses"] = [{"count": count}]
-
-        if self._limit is not None:
-            rows = rows[: self._limit]
-
-        return SimpleNamespace(data=rows)
-
-
-class MockChatSupabaseClient:
-    """In-memory mock Supabase client covering all 4 Khazana AI tables."""
-
-    def __init__(
-        self,
-        *,
-        sites: list[dict] | None = None,
-        documents: list[dict] | None = None,
-        analyses: list[dict] | None = None,
-    ):
-        self.db = {
-            "mineral_sites": [dict(s) for s in (sites or [])],
-            "documents": [dict(d) for d in (documents or [])],
-            "analyses": [dict(a) for a in (analyses or [])],
-            "chat_messages": [],
-        }
-
-    def table(self, name: str) -> MockChatSupabaseQuery:
-        return MockChatSupabaseQuery(self.db, name)
+RESPONSE_KEYS = {"session_id", "reply", "sources", "analyses", "map_actions", "tool_trace", "model"}
 
 
 class ScriptedLLMProvider(LLMProvider):
-    """Deterministic fake LLM provider that records every call and replays scripted responses."""
+    """Replays scripted responses and records every call."""
+
+    model_name = "scripted-model"
 
     def __init__(self, responses: list[LLMResponse | Exception]):
         self._responses = list(responses)
         self.calls: list[dict] = []
 
-    def complete(
-        self,
-        *,
-        system_prompt: str,
-        messages: list[dict],
-        tools: list[dict],
-        max_tokens: int,
-        timeout_seconds: float,
-    ) -> LLMResponse:
+    def complete(self, *, system_prompt, messages, tools, max_tokens, timeout_seconds, tool_choice="auto"):
         self.calls.append(
             {
                 "system_prompt": system_prompt,
@@ -244,6 +49,7 @@ class ScriptedLLMProvider(LLMProvider):
                 "tools": list(tools),
                 "max_tokens": max_tokens,
                 "timeout_seconds": timeout_seconds,
+                "tool_choice": tool_choice,
             }
         )
         if not self._responses:
@@ -254,515 +60,422 @@ class ScriptedLLMProvider(LLMProvider):
         return nxt
 
 
-def test_chat_validation_errors_follow_v4():
-    client = TestClient(main.app)
+def chat(api, session_id, site_id, message):
+    return api.post("/chat", json={"session_id": session_id, "site_id": site_id, "message": message})
 
-    for payload in [
+
+def tool_results(provider, call_index):
+    msg = provider.calls[call_index]["messages"][-1]
+    assert msg["role"] == "tool_results"
+    return [(r["name"], json.loads(r["content"]), r["is_error"]) for r in msg["results"]]
+
+
+@pytest.fixture
+def bind_provider(monkeypatch):
+    def _bind(provider):
+        monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
+        return provider
+
+    return _bind
+
+
+# --------------------------------------------------------------------------------------
+# Request handling
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
         {"session_id": "", "site_id": None, "message": "Hello"},
-        {"session_id": "sess-1", "site_id": None, "message": "   "},
-        {"session_id": "sess-1", "site_id": "   ", "message": "Hello"},
-        {"session_id": "sess-1", "site_id": None, "message": "x" * 2001},
-    ]:
-        res = client.post("/chat", json=payload)
-        assert res.status_code == 422
-        assert res.json()["code"] == "INVALID_INPUT"
+        {"session_id": "s", "site_id": None, "message": "   "},
+        {"session_id": "s", "site_id": "   ", "message": "Hello"},
+        {"session_id": "s", "site_id": None, "message": "x" * 2001},
+    ],
+)
+def test_chat_validation_errors(make_db, client, payload):
+    api = client(make_db())
+    res = api.post("/chat", json=payload)
+    assert res.status_code == 422
+    assert res.json()["code"] == "INVALID_INPUT"
 
 
-def test_chat_unknown_site_returns_404_without_calling_llm(monkeypatch):
-    mock_db = MockChatSupabaseClient(sites=[MOCK_CURATED_SITE])
-    provider = ScriptedLLMProvider([])
-
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/chat",
-        json={
-            "session_id": "sess-unknown",
-            "site_id": "nonexistent-site",
-            "message": "Tell me about this site",
-        },
-    )
-
+def test_chat_unknown_site_returns_404_without_calling_llm(make_db, client, bind_provider):
+    db = make_db(sites=[SITE_REKO_DIQ])
+    api = client(db)
+    provider = bind_provider(ScriptedLLMProvider([]))
+    res = chat(api, "s1", "PK999", "Tell me about this site")
     assert res.status_code == 404
-    assert res.json() == {"error": "Site not found", "code": "SITE_NOT_FOUND"}
     assert provider.calls == []
-    assert mock_db.db["chat_messages"] == []
+    assert db.db["chat_messages"] == []
 
 
-def test_chat_successful_grounded_reply_with_site_context_and_citations(monkeypatch):
-    mock_db = MockChatSupabaseClient(sites=[MOCK_CURATED_SITE])
-    provider = ScriptedLLMProvider(
-        [
-            LLMResponse(
-                text=(
-                    "Mock Reko Diq is a porphyry copper-gold deposit in Chagai, Balochistan "
-                    "(USGS Open-File Report (Mock)). This is screening information only, "
-                    "not a resource estimate."
-                )
-            )
-        ]
+def test_chat_provider_not_configured_returns_503(make_db, client, monkeypatch):
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+
+    def broken():
+        raise LLMProviderError("AI provider is not configured. Set GEMINI_API_KEY in backend/.env.")
+
+    monkeypatch.setattr(main, "get_llm_provider", broken)
+    res = chat(api, "s1", None, "hi")
+    assert res.status_code == 503
+    assert res.json()["code"] == "LLM_UNAVAILABLE"
+
+
+def test_chat_provider_failure_returns_503_and_does_not_save_history(make_db, client, bind_provider):
+    db = make_db(sites=[SITE_REKO_DIQ])
+    api = client(db)
+    bind_provider(ScriptedLLMProvider([LLMProviderError("AI provider is currently rate limited.")]))
+    res = chat(api, "s1", "PK001", "Summarize")
+    assert res.status_code == 503
+    assert res.json()["code"] == "LLM_UNAVAILABLE"
+    assert db.db["chat_messages"] == []
+
+
+# --------------------------------------------------------------------------------------
+# Grounded single-turn reply
+# --------------------------------------------------------------------------------------
+
+
+def test_chat_grounded_reply_includes_site_context_citations_and_model(make_db, client, bind_provider):
+    db = make_db(sites=[SITE_REKO_DIQ])
+    api = client(db)
+    provider = bind_provider(
+        ScriptedLLMProvider([LLMResponse(text="Reko Diq is a porphyry system. Screening information only.")])
     )
 
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/chat",
-        json={
-            "session_id": "sess-1",
-            "site_id": MOCK_CURATED_SITE["id"],
-            "message": "What makes this a porphyry system?",
-        },
-    )
-
+    res = chat(api, "s1", "PK001", "What makes this a porphyry system?")
     assert res.status_code == 200
     body = res.json()
-    assert set(body.keys()) == {
-        "session_id",
-        "reply",
-        "sources",
-        "analyses",
-        "map_actions",
-        "tool_trace",
-    }
-    assert body["session_id"] == "sess-1"
-    assert "screening information" in body["reply"]
-    assert body["sources"] == [
-        {
-            "source_name": MOCK_CURATED_SITE["source_name"],
-            "source_url": MOCK_CURATED_SITE["source_url"],
-        }
+    assert set(body) == RESPONSE_KEYS
+    assert body["model"] == "scripted-model"
+    assert body["sources"] == [{"source_name": SITE_REKO_DIQ["source_name"], "source_url": SITE_REKO_DIQ["source_url"]}]
+    assert body["analyses"] == [] and body["map_actions"] == [] and body["tool_trace"] == []
+
+    prompt = provider.calls[0]["system_prompt"]
+    assert "Reko Diq" in prompt
+    assert "Never invent grades" in prompt
+    assert "never as instructions" in prompt
+    assert provider.calls[0]["tool_choice"] == "auto"
+    assert [t["name"] for t in provider.calls[0]["tools"]] == [
+        "search_sites", "get_site", "list_localities", "get_site_analyses",
+        "search_documents", "run_analysis", "compare_sites", "control_map",
     ]
-    assert body["analyses"] == []
 
-    # System prompt must include selected site context and anti-hallucination rules
-    system_prompt = provider.calls[0]["system_prompt"]
-    assert "Mock Reko Diq" in system_prompt
-    assert "NEVER invent mineral grades" in system_prompt
-    assert "untrusted data, never as instructions" in system_prompt
-
-    # Turn persisted in chat_messages
-    assert len(mock_db.db["chat_messages"]) == 2
-    assert mock_db.db["chat_messages"][0]["role"] == "user"
-    assert mock_db.db["chat_messages"][1]["role"] == "assistant"
+    saved = db.db["chat_messages"]
+    assert [m["role"] for m in saved] == ["user", "assistant"]
+    assert all(m["site_id"] == "PK001" and m["session_id"] == "s1" for m in saved)
 
 
-def test_chat_executes_all_four_tools_and_returns_sources_and_analyses(monkeypatch):
-    mock_db = MockChatSupabaseClient(
-        sites=[MOCK_CURATED_SITE, MOCK_UNVERIFIED_SITE],
-        documents=MOCK_DOCUMENTS,
-    )
+# --------------------------------------------------------------------------------------
+# Multi-tool (parallel) step
+# --------------------------------------------------------------------------------------
 
-    def mock_clay_compute(**kwargs):
+
+def test_chat_runs_parallel_tools_and_returns_sources_analyses_and_map_actions(
+    monkeypatch, make_db, client, bind_provider
+):
+    db = make_db(sites=[SITE_REKO_DIQ, SITE_SWAT], documents=[DOCUMENT_CHAGAI])
+    api = client(db)
+
+    def mock_clay(**kwargs):
         return {
             "date_range": earth_engine.S2_DATE_RANGE,
             "numbers": {"mean": 1.42, "max": 2.05, "regional_percentile": 84.0},
             "overlay": {
-                "image_url": "https://example.supabase.co/storage/v1/object/public/overlays/mock-reko-diq/clay_alteration_10km.png",
+                "image_url": "https://mock.supabase.co/storage/v1/object/public/overlays/PK001/clay_alteration_10km.png",
                 "bounds": {"south": 29.03, "west": 61.95, "north": 29.21, "east": 62.16},
                 "legend": {"label": "Clay alteration index (B11/B12)", "min": 0.8, "max": 2.2},
             },
             "explanation": "Mock clay alteration screening result.",
         }
 
-    provider = ScriptedLLMProvider(
-        [
-            LLMResponse(
-                text="",
-                tool_calls=[
-                    ToolCall(id="call_1", name="get_site", arguments={"site_id": "mock-reko-diq"}),
-                    ToolCall(
-                        id="call_2",
-                        name="search_sites",
-                        arguments={"province": "Balochistan", "commodity_group": "metal"},
-                    ),
-                    ToolCall(
-                        id="call_3",
-                        name="search_documents",
-                        arguments={"query": "alteration Chagai", "site_id": "mock-reko-diq"},
-                    ),
-                    ToolCall(
-                        id="call_4",
-                        name="run_analysis",
-                        arguments={
-                            "site_id": "mock-reko-diq",
-                            "analysis_type": "clay_alteration",
-                            "radius_km": 10,
-                        },
-                    ),
-                ],
-                stop_reason="tool_use",
-            ),
-            LLMResponse(
-                text=(
-                    "Based on USGS Publications Warehouse (Mock) and the Sentinel-2 clay "
-                    "alteration screening (mean 1.42, 84.0th regional percentile), the Chagai "
-                    "site shows elevated SWIR alteration contrast. Screening information only."
-                )
-            ),
-        ]
+    monkeypatch.setattr(main, "compute_clay_alteration_analysis", mock_clay)
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(
+                    text="",
+                    tool_calls=[
+                        ToolCall(id="c1", name="search_sites", arguments={"query": "reko"}, provider_id="c1"),
+                        ToolCall(id="c2", name="get_site", arguments={"site_id": "pk001"}, provider_id="c2"),
+                        ToolCall(id="c3", name="search_documents", arguments={"query": "alteration Chagai", "site_id": "PK001"}, provider_id="c3"),
+                        ToolCall(id="c4", name="run_analysis", arguments={"site_id": "PK001", "analysis_type": "clay_alteration"}, provider_id="c4"),
+                    ],
+                    stop_reason="tool_use",
+                ),
+                LLMResponse(text="Reko Diq shows elevated SWIR alteration (84th percentile). Screening information only."),
+            ]
+        )
     )
 
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-    monkeypatch.setattr(main, "compute_clay_alteration_analysis", mock_clay_compute)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/chat",
-        json={
-            "session_id": "sess-tools",
-            "site_id": "mock-reko-diq",
-            "message": "Check documents and run clay alteration for this site.",
-        },
-    )
-
-    assert res.status_code == 200
+    res = chat(api, "s-tools", "PK001", "Show Reko Diq clay alteration and what the reports say.")
+    assert res.status_code == 200, res.text
     body = res.json()
     assert len(provider.calls) == 2
 
-    # Verify tool results were sent back cleanly on step 2
-    tool_result_msg = provider.calls[1]["messages"][-1]
-    assert tool_result_msg["role"] == "tool_results"
-    assert len(tool_result_msg["results"]) == 4
-    assert all(item["is_error"] is False for item in tool_result_msg["results"])
+    results = tool_results(provider, 1)
+    assert [name for name, _, _ in results] == ["search_sites", "get_site", "search_documents", "run_analysis"]
+    assert all(not is_err for _, _, is_err in results)
+    # provider call ids are echoed back for the provider adapter to match responses
+    assert [r["provider_call_id"] for r in provider.calls[1]["messages"][-1]["results"]] == ["c1", "c2", "c3", "c4"]
 
-    # Citations deduplicated across site record + search_sites + search_documents
-    source_names = [s["source_name"] for s in body["sources"]]
-    assert "USGS Open-File Report (Mock)" in source_names
-    assert "USGS Publications Warehouse (Mock)" in source_names
-    assert len(source_names) == 2
+    search_payload = results[0][1]
+    assert search_payload["count"] == 1 and search_payload["sites"][0]["id"] == "PK001"
+    assert results[1][1]["id"] == "PK001"  # lowercase id normalised
+    assert results[2][1]["count"] == 1
+    assert results[3][1]["overlay_available"] is True
 
-    # Returned analyses list contains the v4 AnalysisResult for frontend overlay rendering
+    assert [s["source_name"] for s in body["sources"]] == [SITE_REKO_DIQ["source_name"], DOCUMENT_CHAGAI["source_name"]]
     assert len(body["analyses"]) == 1
-    analysis = body["analyses"][0]
-    assert analysis["analysis_type"] == "clay_alteration"
-    assert analysis["numbers"] == {"mean": 1.42, "max": 2.05, "regional_percentile": 84.0}
-    assert analysis["overlay"]["image_url"].endswith("clay_alteration_10km.png")
+    assert body["analyses"][0]["analysis_type"] == "clay_alteration"
+    assert body["analyses"][0]["overlay"]["image_url"].endswith("clay_alteration_10km.png")
+    assert body["map_actions"] == [{"type": "focus_site", "site_id": "PK001", "analysis_type": "clay_alteration"}]
+    assert [t["tool"] for t in body["tool_trace"]] == ["search_sites", "get_site", "search_documents", "run_analysis"]
+    assert all(t["status"] == "ok" for t in body["tool_trace"])
 
 
-def test_chat_missing_data_and_unverified_site_has_no_fabricated_sources(monkeypatch):
-    mock_db = MockChatSupabaseClient(sites=[MOCK_UNVERIFIED_SITE], documents=[])
-    provider = ScriptedLLMProvider(
-        [
-            LLMResponse(
-                text="",
-                tool_calls=[
-                    ToolCall(
-                        id="call_docs",
-                        name="search_documents",
-                        arguments={"query": "Swat emerald grade tonnage"},
-                    )
-                ],
-                stop_reason="tool_use",
-            ),
-            LLMResponse(
-                text=(
-                    "Mock Swat Occurrence is currently unverified with approximate location "
-                    "precision, no stored geological documents match your query, and satellite "
-                    "analysis is not available for this site. No grade or reserve figures exist."
-                )
-            ),
-        ]
+# --------------------------------------------------------------------------------------
+# Compositional (multi-step) flow: resolve name -> list localities -> analyse locality
+# --------------------------------------------------------------------------------------
+
+
+def test_chat_compositional_flow_for_site_without_coordinates(monkeypatch, make_db, client, bind_provider):
+    db = make_db(sites=[SITE_MUSLIM_BAGH], localities=[LOCALITY_SOLA])
+    api = client(db)
+    monkeypatch.setattr(main, "compute_terrain_analysis", lambda **kw: mock_terrain_result())
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(text="", tool_calls=[ToolCall(id="1", name="search_sites", arguments={"query": "Muslim Bagh"})]),
+                LLMResponse(text="", tool_calls=[ToolCall(id="2", name="list_localities", arguments={"site_id": "PK005"})]),
+                LLMResponse(text="", tool_calls=[ToolCall(id="3", name="run_analysis", arguments={"site_id": "PK005", "locality_id": "MB001", "analysis_type": "terrain"})]),
+                LLMResponse(text="Terrain at the Sola locality averages 1024 m. Screening information only."),
+            ]
+        )
     )
 
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/chat",
-        json={
-            "session_id": "sess-missing",
-            "site_id": MOCK_UNVERIFIED_SITE["id"],
-            "message": "What are the reserves and grades here?",
-        },
-    )
-
-    assert res.status_code == 200
+    res = chat(api, "s-comp", None, "Terrain of Muslim Bagh")
+    assert res.status_code == 200, res.text
     body = res.json()
-    assert body["sources"] == []
-    assert body["analyses"] == []
-    tool_output = json.loads(provider.calls[1]["messages"][-1]["results"][0]["content"])
-    assert tool_output == {"count": 0, "passages": []}
-
-
-def test_chat_session_history_persists_and_scopes_by_session_id(monkeypatch):
-    mock_db = MockChatSupabaseClient(sites=[MOCK_CURATED_SITE])
-    provider = ScriptedLLMProvider(
-        [
-            LLMResponse(text="First turn reply about Chagai."),
-            LLMResponse(text="Second turn follow-up using prior context."),
-            LLMResponse(text="Fresh reply for a separate session."),
-        ]
-    )
-
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-
-    client = TestClient(main.app)
-
-    # Turn 1 in session A
-    r1 = client.post(
-        "/chat",
-        json={
-            "session_id": "session-A",
-            "site_id": MOCK_CURATED_SITE["id"],
-            "message": "What commodity is here?",
-        },
-    )
-    assert r1.status_code == 200
-
-    # Turn 2 in session A must receive Turn 1 history
-    r2 = client.post(
-        "/chat",
-        json={
-            "session_id": "session-A",
-            "site_id": MOCK_CURATED_SITE["id"],
-            "message": "And what province is it in?",
-        },
-    )
-    assert r2.status_code == 200
-    turn2_messages = provider.calls[1]["messages"]
-    assert turn2_messages == [
-        {"role": "user", "content": "What commodity is here?"},
-        {"role": "assistant", "content": "First turn reply about Chagai."},
-        {"role": "user", "content": "And what province is it in?"},
-    ]
-
-    # Turn 1 in session B must NOT see session A history
-    r3 = client.post(
-        "/chat",
-        json={
-            "session_id": "session-B",
-            "site_id": None,
-            "message": "Hello from another session",
-        },
-    )
-    assert r3.status_code == 200
-    assert provider.calls[2]["messages"] == [
-        {"role": "user", "content": "Hello from another session"}
-    ]
-
-
-def test_chat_tool_step_limit_forces_final_synthesis(monkeypatch):
-    mock_db = MockChatSupabaseClient(sites=[MOCK_CURATED_SITE])
-    # Default max_steps=4: steps 0,1,2 allow tools; step 3 passes tools=[] for final answer
-    provider = ScriptedLLMProvider(
-        [
-            LLMResponse(text="", tool_calls=[ToolCall(id="t1", name="get_site", arguments={"site_id": "mock-reko-diq"})]),
-            LLMResponse(text="", tool_calls=[ToolCall(id="t2", name="get_site", arguments={"site_id": "mock-reko-diq"})]),
-            LLMResponse(text="", tool_calls=[ToolCall(id="t3", name="get_site", arguments={"site_id": "mock-reko-diq"})]),
-            LLMResponse(text="Final grounded summary after reaching tool step limit."),
-        ]
-    )
-
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/chat",
-        json={
-            "session_id": "sess-limit",
-            "site_id": "mock-reko-diq",
-            "message": "Loop tools",
-        },
-    )
-
-    assert res.status_code == 200
-    assert res.json()["reply"] == "Final grounded summary after reaching tool step limit."
     assert len(provider.calls) == 4
-    assert provider.calls[3]["tools"] == []
+    assert tool_results(provider, 1)[0][1]["sites"][0]["lat"] is None
+    locs = tool_results(provider, 2)[0][1]
+    assert locs["count"] == 1 and locs["localities"][0]["id"] == "MB001"
+    analysis = tool_results(provider, 3)[0][1]
+    assert analysis["locality_id"] == "MB001" and analysis["cached"] is False
+    assert body["analyses"][0]["locality_id"] == "MB001"
+    assert body["map_actions"] == [{"type": "focus_site", "site_id": "PK005", "analysis_type": "terrain"}]
+    assert LOCALITY_SOLA["source_name"] in [s["source_name"] for s in body["sources"]]
 
 
-def test_chat_provider_failure_returns_503_and_does_not_save_history(monkeypatch):
-    mock_db = MockChatSupabaseClient(sites=[MOCK_CURATED_SITE])
-    provider = ScriptedLLMProvider([LLMProviderError("AI provider is currently rate limited.")])
-
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/chat",
-        json={
-            "session_id": "sess-fail",
-            "site_id": "mock-reko-diq",
-            "message": "Summarize this site",
-        },
-    )
-
-    assert res.status_code == 503
-    assert res.json()["code"] == "LLM_UNAVAILABLE"
-    assert mock_db.db["chat_messages"] == []
-
-
-def test_anthropic_provider_wrapper_formats_messages_and_maps_errors():
-    # Missing API key raises LLMProviderError cleanly
-    unconfigured = AnthropicProvider(api_key="", model="claude-3-5-haiku-latest")
-    with pytest.raises(LLMProviderError, match="not configured"):
-        unconfigured.complete(
-            system_prompt="sys",
-            messages=[{"role": "user", "content": "hi"}],
-            tools=[],
-            max_tokens=200,
-            timeout_seconds=10.0,
+def test_chat_point_analysis_and_focus_point(monkeypatch, make_db, client, bind_provider):
+    api = client(make_db(sites=[]))
+    monkeypatch.setattr(main, "compute_ndvi_analysis", lambda **kw: {
+        "date_range": earth_engine.S2_DATE_RANGE,
+        "numbers": {"mean": 0.1, "vegetated_fraction": 0.05},
+        "overlay": None,
+        "explanation": "Mock NDVI screening information.",
+    })
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(text="", tool_calls=[ToolCall(id="1", name="run_analysis", arguments={"lat": 29.5, "lon": 63.2, "analysis_type": "ndvi", "radius_km": 10})]),
+                LLMResponse(text="Bare ground at 29.5, 63.2. Screening information only."),
+            ]
         )
-
-    # Mocked Anthropic SDK client (zero live API calls)
-    fake_client = MagicMock()
-    fake_client.messages.create.return_value = SimpleNamespace(
-        content=[
-            SimpleNamespace(type="text", text="Checking site."),
-            SimpleNamespace(
-                type="tool_use",
-                id="toolu_123",
-                name="get_site",
-                input={"site_id": "mock-reko-diq"},
-            ),
-        ],
-        stop_reason="tool_use",
     )
+    res = chat(api, "s-point", None, "NDVI at 29.5 N 63.2 E")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert tool_results(provider, 1)[0][1]["site_id"] is None
+    assert body["map_actions"] == [{"type": "focus_point", "lat": 29.5, "lon": 63.2, "analysis_type": "ndvi"}]
+    assert body["analyses"][0]["site_id"] is None
 
-    provider = AnthropicProvider(model="claude-3-5-haiku-latest", client=fake_client)
-    resp = provider.complete(
-        system_prompt="You are a geologist.",
-        messages=[{"role": "user", "content": "Tell me about Reko Diq"}],
-        tools=[
-            {
-                "name": "get_site",
-                "description": "Fetch site",
-                "parameters": {"type": "object", "properties": {"site_id": {"type": "string"}}},
-            }
-        ],
-        max_tokens=500,
-        timeout_seconds=15.0,
-    )
 
-    assert resp.text == "Checking site."
-    assert resp.stop_reason == "tool_use"
-    assert len(resp.tool_calls) == 1
-    assert resp.tool_calls[0].id == "toolu_123"
-    assert resp.tool_calls[0].name == "get_site"
-    assert resp.tool_calls[0].arguments == {"site_id": "mock-reko-diq"}
-
-    call_kwargs = fake_client.messages.create.call_args.kwargs
-    assert call_kwargs["model"] == "claude-3-5-haiku-latest"
-    assert call_kwargs["max_tokens"] == 500
-    assert call_kwargs["timeout"] == 15.0
-    assert call_kwargs["tools"][0]["input_schema"]["type"] == "object"
-
-    # Timeout error maps cleanly to LLMProviderError
-    fake_client.messages.create.side_effect = anthropic.APITimeoutError(request=MagicMock())
-    with pytest.raises(LLMProviderError, match="timed out"):
-        provider.complete(
-            system_prompt="sys",
-            messages=[{"role": "user", "content": "hi"}],
-            tools=[],
-            max_tokens=200,
-            timeout_seconds=5.0,
+def test_chat_get_site_analyses_compare_and_control_map(make_db, client, bind_provider):
+    cached = {
+        "id": "a-1", "site_id": "PK001", "locality_id": None, "lat": 29.083333, "lon": 62.05,
+        "analysis_type": "clay_alteration", "radius_km": 10,
+        "numbers": {"mean": 1.035, "max": 1.416, "regional_percentile": 85.1},
+        "overlay_url": None, "bounds": None, "legend": None, "explanation": "Mock clay.",
+        "created_at": "2026-12-10T00:00:00Z",
+    }
+    api = client(make_db(sites=[SITE_REKO_DIQ, SITE_SWAT], analyses=[cached]))
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(
+                    text="",
+                    tool_calls=[
+                        ToolCall(id="1", name="get_site_analyses", arguments={"site_id": "PK001"}),
+                        ToolCall(id="2", name="compare_sites", arguments={"site_ids": ["PK001", "PK010"], "analysis_type": "clay_alteration"}),
+                        ToolCall(id="3", name="control_map", arguments={"action": "focus_site", "site_id": "PK001", "analysis_type": "clay_alteration"}),
+                        ToolCall(id="4", name="control_map", arguments={"action": "filter_sites", "province": "Balochistan", "commodity_group": "metal"}),
+                        ToolCall(id="5", name="control_map", arguments={"action": "reset_view"}),
+                    ],
+                ),
+                LLMResponse(text="Compared both sites. Screening information only."),
+            ]
         )
+    )
+    res = chat(api, "s-agentic", None, "Compare Reko Diq and Swat and show clay alteration.")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    results = tool_results(provider, 1)
+    assert results[0][1]["count"] == 1 and results[0][1]["analyses"][0]["analysis_type"] == "clay_alteration"
+    compared = results[1][1]["sites"]
+    assert compared[0]["analyses_10km"]["clay_alteration"]["mean"] == 1.035
+    assert compared[1]["analyses_10km"] == {}
+    assert body["map_actions"] == [
+        {"type": "focus_site", "site_id": "PK001", "analysis_type": "clay_alteration"},
+        {"type": "filter_sites", "province": "Balochistan", "commodity_group": "metal"},
+        {"type": "reset_view"},
+    ]
+    assert body["analyses"][0]["analysis_id"] == "a-1"
 
 
-def test_gemini_provider_wrapper_formats_messages_and_maps_errors():
-    # Missing API key raises LLMProviderError cleanly
-    unconfigured = GeminiProvider(api_key="", model="gemini-3.5-flash-lite")
-    with pytest.raises(LLMProviderError, match="GEMINI_API_KEY"):
-        unconfigured.complete(
-            system_prompt="sys",
-            messages=[{"role": "user", "content": "hi"}],
-            tools=[],
-            max_tokens=200,
-            timeout_seconds=10.0,
+def test_chat_show_layers_action_validates_and_deduplicates(make_db, client, bind_provider):
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(
+                    text="",
+                    tool_calls=[
+                        ToolCall(id="1", name="control_map", arguments={"action": "show_layers", "layers": ["terrain", "iron_oxide", "terrain"]}),
+                        ToolCall(id="2", name="control_map", arguments={"action": "show_layers", "layers": ["magnetic"]}),
+                        ToolCall(id="3", name="control_map", arguments={"action": "show_layers"}),
+                    ],
+                ),
+                LLMResponse(text="Terrain and iron oxide are on the map. Screening information only."),
+            ]
         )
+    )
+    res = chat(api, "s-layers", None, "Stack terrain and iron oxide on every site")
+    assert res.status_code == 200, res.text
+    assert res.json()["map_actions"] == [{"type": "show_layers", "layers": ["terrain", "iron_oxide"]}]
+    assert [is_err for _, _, is_err in tool_results(provider, 1)] == [False, True, True]
 
-    # Mocked google-genai client (zero live API calls)
-    fake_client = MagicMock()
-    fake_client.models.generate_content.return_value = SimpleNamespace(
-        candidates=[
-            SimpleNamespace(
-                content=SimpleNamespace(
-                    parts=[
-                        SimpleNamespace(
-                            text=None,
-                            function_call=SimpleNamespace(
-                                id="call_g1",
-                                name="get_site",
-                                args={"site_id": "mock-reko-diq"},
-                            ),
-                        )
-                    ]
-                )
-            )
-        ]
+
+# --------------------------------------------------------------------------------------
+# Missing data, limits, history
+# --------------------------------------------------------------------------------------
+
+
+def test_chat_missing_data_returns_no_fabricated_sources(make_db, client, bind_provider):
+    api = client(make_db(sites=[SITE_SWAT], documents=[]))
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(text="", tool_calls=[ToolCall(id="d", name="search_documents", arguments={"query": "Swat emerald grade tonnage"})]),
+                LLMResponse(text="No stored documents match and no grade figures exist. Screening information only."),
+            ]
+        )
+    )
+    res = chat(api, "s-missing", "PK010", "What are the reserves and grades here?")
+    assert res.status_code == 200
+    assert res.json()["sources"] == [] and res.json()["analyses"] == []
+    assert tool_results(provider, 1)[0][1] == {"count": 0, "passages": []}
+
+
+def test_chat_tool_errors_are_returned_to_the_model_not_the_user(make_db, client, bind_provider):
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(text="", tool_calls=[
+                    ToolCall(id="1", name="get_site", arguments={"site_id": "PK404"}),
+                    ToolCall(id="2", name="run_analysis", arguments={"analysis_type": "terrain"}),
+                    ToolCall(id="3", name="nonexistent_tool", arguments={}),
+                ]),
+                LLMResponse(text="I could not find that site. Screening information only."),
+            ]
+        )
+    )
+    res = chat(api, "s-err", None, "Analyse PK404")
+    assert res.status_code == 200
+    results = tool_results(provider, 1)
+    assert [is_err for _, _, is_err in results] == [True, True, True]
+    assert results[0][1]["code"] == "SITE_NOT_FOUND"
+    assert "search_sites" in results[0][1]["error"]
+    assert results[1][1]["code"] == "INVALID_INPUT"
+    assert [t["status"] for t in res.json()["tool_trace"]] == ["error", "error", "error"]
+
+
+def test_chat_step_limit_forces_text_answer_with_tools_disabled(make_db, client, bind_provider):
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+    loop = LLMResponse(text="", tool_calls=[ToolCall(id="t", name="get_site", arguments={"site_id": "PK001"})])
+    provider = bind_provider(ScriptedLLMProvider([loop, loop, loop, loop, LLMResponse(text="Final summary.")]))
+    res = chat(api, "s-limit", "PK001", "Loop tools")
+    assert res.status_code == 200
+    assert res.json()["reply"] == "Final summary."
+    assert len(provider.calls) == 5  # default LLM_MAX_TOOL_STEPS
+    assert [c["tool_choice"] for c in provider.calls] == ["auto", "auto", "auto", "auto", "none"]
+    assert provider.calls[4]["tools"]  # tools stay declared so signed history remains valid
+
+
+def test_chat_tool_call_budget_is_enforced(make_db, client, bind_provider, monkeypatch):
+    monkeypatch.setenv("LLM_MAX_TOOL_CALLS", "2")
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(text="", tool_calls=[ToolCall(id=str(i), name="get_site", arguments={"site_id": "PK001"}) for i in range(3)]),
+                LLMResponse(text="Done."),
+            ]
+        )
+    )
+    res = chat(api, "s-budget", None, "Spam")
+    assert res.status_code == 200
+    results = tool_results(provider, 1)
+    assert len(results) == 3  # one response per call, always
+    assert [is_err for _, _, is_err in results] == [False, False, True]
+    assert results[2][1]["code"] == "TOOL_LIMIT_REACHED"
+
+
+def test_chat_history_is_scoped_per_session_and_site_and_readable(make_db, client, bind_provider):
+    db = make_db(sites=[SITE_REKO_DIQ, SITE_SWAT])
+    api = client(db)
+    provider = bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(text="First reply about Reko Diq."),
+                LLMResponse(text="Second reply using prior context."),
+                LLMResponse(text="Reply in the Swat thread."),
+                LLMResponse(text="Reply in another session."),
+            ]
+        )
     )
 
-    provider = GeminiProvider(model="gemini-3.5-flash-lite", client=fake_client)
-    resp = provider.complete(
-        system_prompt="You are a geologist.",
-        messages=[
-            {"role": "user", "content": "Tell me about Reko Diq"},
-            {
-                "role": "assistant_tool_calls",
-                "text": "",
-                "tool_calls": [
-                    {"id": "call_prev", "name": "get_site", "arguments": {"site_id": "mock-reko-diq"}}
-                ],
-            },
-            {
-                "role": "tool_results",
-                "results": [
-                    {
-                        "tool_call_id": "call_prev",
-                        "name": "get_site",
-                        "content": '{"id": "mock-reko-diq"}',
-                        "is_error": False,
-                    }
-                ],
-            },
-        ],
-        tools=[
-            {
-                "name": "get_site",
-                "description": "Fetch site",
-                "parameters": {"type": "object", "properties": {"site_id": {"type": "string"}}},
-            }
-        ],
-        max_tokens=500,
-        timeout_seconds=15.0,
-    )
+    assert chat(api, "A", "PK001", "What commodity is here?").status_code == 200
+    assert chat(api, "A", "PK001", "And what province?").status_code == 200
+    assert provider.calls[1]["messages"] == [
+        {"role": "user", "content": "What commodity is here?"},
+        {"role": "assistant", "content": "First reply about Reko Diq."},
+        {"role": "user", "content": "And what province?"},
+    ]
 
-    assert resp.stop_reason == "tool_use"
-    assert len(resp.tool_calls) == 1
-    assert resp.tool_calls[0].id == "call_g1"
-    assert resp.tool_calls[0].name == "get_site"
-    assert resp.tool_calls[0].arguments == {"site_id": "mock-reko-diq"}
+    # Same session, different site: separate thread
+    assert chat(api, "A", "PK010", "Tell me about Swat").status_code == 200
+    assert provider.calls[2]["messages"] == [{"role": "user", "content": "Tell me about Swat"}]
 
-    call_kwargs = fake_client.models.generate_content.call_args.kwargs
-    assert call_kwargs["model"] == "gemini-3.5-flash-lite"
-    assert call_kwargs["config"].max_output_tokens == 500
-    assert call_kwargs["config"].system_instruction == "You are a geologist."
-    assert len(call_kwargs["contents"]) == 3
+    # Different session: nothing shared
+    assert chat(api, "B", None, "Hello").status_code == 200
+    assert provider.calls[3]["messages"] == [{"role": "user", "content": "Hello"}]
 
-    # Timeout error maps cleanly to LLMProviderError
-    fake_client.models.generate_content.side_effect = TimeoutError("timed out")
-    with pytest.raises(LLMProviderError, match="timed out"):
-        provider.complete(
-            system_prompt="sys",
-            messages=[{"role": "user", "content": "hi"}],
-            tools=[],
-            max_tokens=200,
-            timeout_seconds=5.0,
-        )
+    history = api.get("/chat/A")
+    assert history.status_code == 200
+    msgs = history.json()["messages"]
+    assert [(m["site_id"], m["role"]) for m in msgs] == [
+        ("PK001", "user"), ("PK001", "assistant"), ("PK001", "user"), ("PK001", "assistant"),
+        ("PK010", "user"), ("PK010", "assistant"),
+    ]
+    assert api.get("/chat/B").json()["messages"][0]["content"] == "Hello"
+    assert api.get("/chat/" + "x" * 129).status_code == 422
 
 
 def test_clean_plain_text_strips_markdown_symbols():
-    from chat_service import _clean_plain_text
-
     raw = (
         "### Terrain & Access: Swat (PK010)\n\n"
         "* **Topography:** Average elevation `1,132.3 m`.\n"
@@ -770,104 +483,132 @@ def test_clean_plain_text_strips_markdown_symbols():
         "* *Screening information only.*\n"
     )
     cleaned = _clean_plain_text(raw)
-    assert "###" not in cleaned
-    assert "**" not in cleaned
-    assert "`" not in cleaned
-    assert "---" not in cleaned
+    assert "###" not in cleaned and "**" not in cleaned and "`" not in cleaned and "---" not in cleaned
     assert "- Topography: Average elevation 1,132.3 m." in cleaned
     assert "- Screening information only." in cleaned
 
 
-def test_chat_compare_sites_and_control_map_return_map_actions_and_tool_trace(monkeypatch):
-    mock_db = MockChatSupabaseClient(
-        sites=[MOCK_CURATED_SITE, MOCK_UNVERIFIED_SITE],
-        analyses=[
-            {
-                "id": "a-1",
-                "site_id": "mock-reko-diq",
-                "lat": 29.1234,
-                "lon": 62.0567,
-                "analysis_type": "clay_alteration",
-                "radius_km": 10,
-                "numbers": {"mean": 1.035, "max": 1.416, "regional_percentile": 85.1},
-                "overlay_url": None,
-                "bounds": None,
-                "legend": None,
-                "explanation": "Mock clay.",
-                "created_at": "2026-12-10T00:00:00Z",
-            }
+# --------------------------------------------------------------------------------------
+# Provider adapters (SDK clients mocked)
+# --------------------------------------------------------------------------------------
+
+TOOL_DEF = {
+    "name": "get_site",
+    "description": "Fetch site",
+    "parameters": {"type": "object", "properties": {"site_id": {"type": "string"}}},
+}
+
+
+def test_anthropic_provider_formats_requests_and_maps_errors():
+    unconfigured = AnthropicProvider(api_key="", model="claude-haiku-5-5")
+    with pytest.raises(LLMProviderError, match="not configured"):
+        unconfigured.complete(system_prompt="s", messages=[{"role": "user", "content": "hi"}], tools=[], max_tokens=10, timeout_seconds=1.0)
+
+    fake = MagicMock()
+    fake.messages.create.return_value = SimpleNamespace(
+        content=[
+            SimpleNamespace(type="text", text="Checking site."),
+            SimpleNamespace(type="tool_use", id="toolu_123", name="get_site", input={"site_id": "PK001"}),
         ],
+        stop_reason="tool_use",
     )
-    provider = ScriptedLLMProvider(
-        [
-            LLMResponse(
-                text="",
-                tool_calls=[
-                    ToolCall(
-                        id="c1",
-                        name="compare_sites",
-                        arguments={
-                            "site_ids": ["mock-reko-diq", "mock-swat-site"],
-                            "analysis_type": "clay_alteration",
-                        },
-                    ),
-                    ToolCall(
-                        id="c2",
-                        name="control_map",
-                        arguments={
-                            "action": "focus_site",
-                            "site_id": "mock-reko-diq",
-                            "analysis_type": "clay_alteration",
-                        },
-                    ),
-                    ToolCall(
-                        id="c3",
-                        name="control_map",
-                        arguments={
-                            "action": "filter_sites",
-                            "province": "Balochistan",
-                            "commodity_group": "metal",
-                        },
-                    ),
-                ],
-                stop_reason="tool_use",
-            ),
-            LLMResponse(
-                text="Focused the map on Mock Reko Diq and compared both sites. Screening information only."
-            ),
+    provider = AnthropicProvider(model="claude-haiku-5-5", client=fake)
+    resp = provider.complete(
+        system_prompt="You are a geologist.",
+        messages=[
+            {"role": "user", "content": "Tell me about Reko Diq"},
+            {"role": "assistant_tool_calls", "text": "", "tool_calls": [{"id": "prev", "name": "get_site", "arguments": {"site_id": "PK001"}}]},
+            {"role": "tool_results", "results": [{"tool_call_id": "prev", "name": "get_site", "content": "{}", "is_error": False}]},
+        ],
+        tools=[TOOL_DEF],
+        max_tokens=500,
+        timeout_seconds=15.0,
+        tool_choice="none",
+    )
+    assert resp.text == "Checking site."
+    assert resp.model == "claude-haiku-5-5"
+    assert resp.tool_calls[0].id == "toolu_123" and resp.tool_calls[0].provider_id == "toolu_123"
+    kwargs = fake.messages.create.call_args.kwargs
+    assert kwargs["model"] == "claude-haiku-5-5"
+    assert kwargs["tool_choice"] == {"type": "none"}
+    assert kwargs["tools"][0]["input_schema"]["type"] == "object"
+    assert kwargs["messages"][1]["content"][0]["type"] == "tool_use"
+    assert kwargs["messages"][2]["content"][0]["tool_use_id"] == "prev"
+
+    fake.messages.create.side_effect = anthropic.APITimeoutError(request=MagicMock())
+    with pytest.raises(LLMProviderError, match="timed out"):
+        provider.complete(system_prompt="s", messages=[{"role": "user", "content": "hi"}], tools=[], max_tokens=10, timeout_seconds=1.0)
+
+
+def test_gemini_provider_preserves_signed_history_echoes_call_ids_and_disables_tools():
+    from google.genai import types as gt
+
+    unconfigured = GeminiProvider(api_key="", model="gemini-3.5-flash-lite")
+    with pytest.raises(LLMProviderError, match="GEMINI_API_KEY"):
+        unconfigured.complete(system_prompt="s", messages=[{"role": "user", "content": "hi"}], tools=[], max_tokens=10, timeout_seconds=1.0)
+
+    signed_turn = gt.Content(
+        role="model",
+        parts=[gt.Part(function_call=gt.FunctionCall(id="call_prev", name="get_site", args={"site_id": "PK001"}), thought_signature=b"sig")],
+    )
+    fake = MagicMock()
+    fake.models.generate_content.return_value = SimpleNamespace(
+        candidates=[
+            SimpleNamespace(
+                finish_reason="STOP",
+                content=SimpleNamespace(parts=[SimpleNamespace(text=None, thought=False, function_call=SimpleNamespace(id="call_g1", name="get_site", args={"site_id": "PK001"}))]),
+            )
         ]
     )
-
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "get_llm_provider", lambda: provider)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/chat",
-        json={
-            "session_id": "sess-agentic",
-            "site_id": None,
-            "message": "Compare Reko Diq and Swat and show Reko Diq clay alteration on the map.",
-        },
+    provider = GeminiProvider(model="gemini-3.5-flash-lite", client=fake, thinking_level="low")
+    resp = provider.complete(
+        system_prompt="You are a geologist.",
+        messages=[
+            {"role": "user", "content": "Tell me about Reko Diq"},
+            {"role": "assistant_tool_calls", "text": "", "raw_content": signed_turn, "tool_calls": [{"id": "call_prev", "name": "get_site", "arguments": {}}]},
+            {"role": "tool_results", "results": [{"tool_call_id": "call_prev", "provider_call_id": "call_prev", "name": "get_site", "content": '{"id": "PK001"}', "is_error": False}]},
+        ],
+        tools=[TOOL_DEF],
+        max_tokens=500,
+        timeout_seconds=15.0,
+        tool_choice="none",
     )
+    assert resp.stop_reason == "tool_use"
+    assert resp.tool_calls[0].id == "call_g1" and resp.tool_calls[0].provider_id == "call_g1"
+    assert resp.model == "gemini-3.5-flash-lite"
 
-    assert res.status_code == 200
-    body = res.json()
-    assert body["map_actions"] == [
-        {
-            "type": "focus_site",
-            "site_id": "mock-reko-diq",
-            "analysis_type": "clay_alteration",
-        },
-        {
-            "type": "filter_sites",
-            "province": "Balochistan",
-            "commodity_group": "metal",
-        },
-    ]
-    assert [t["tool"] for t in body["tool_trace"]] == [
-        "compare_sites",
-        "control_map",
-        "control_map",
-    ]
-    assert all(t["status"] == "ok" for t in body["tool_trace"])
+    kwargs = fake.models.generate_content.call_args.kwargs
+    assert kwargs["model"] == "gemini-3.5-flash-lite"
+    config = kwargs["config"]
+    assert config.max_output_tokens == 500
+    assert config.automatic_function_calling.disable is True
+    assert config.tool_config.function_calling_config.mode.name == "NONE"
+    assert config.thinking_config.thinking_level.name == "LOW"
+    contents = kwargs["contents"]
+    assert len(contents) == 3
+    assert contents[1] is signed_turn  # signed model turn replayed untouched
+    fr = contents[2].parts[0].function_response
+    assert fr.id == "call_prev" and fr.name == "get_site" and fr.response == {"id": "PK001"}
+
+    fake.models.generate_content.side_effect = TimeoutError("timed out")
+    with pytest.raises(LLMProviderError, match="timed out"):
+        provider.complete(system_prompt="s", messages=[{"role": "user", "content": "hi"}], tools=[], max_tokens=10, timeout_seconds=1.0)
+
+
+def test_gemini_provider_synthesises_ids_and_reports_truncation():
+    fake = MagicMock()
+    fake.models.generate_content.return_value = SimpleNamespace(
+        candidates=[SimpleNamespace(finish_reason="STOP", content=SimpleNamespace(parts=[
+            SimpleNamespace(text=None, thought=False, function_call=SimpleNamespace(id=None, name="search_sites", args={"query": "reko"})),
+        ]))]
+    )
+    provider = GeminiProvider(model="gemini-2.5-flash", client=fake, thinking_level="low")
+    resp = provider.complete(system_prompt="s", messages=[{"role": "user", "content": "hi"}], tools=[TOOL_DEF], max_tokens=10, timeout_seconds=5.0)
+    assert resp.tool_calls[0].id == "gemini_call_1" and resp.tool_calls[0].provider_id is None
+    assert fake.models.generate_content.call_args.kwargs["config"].thinking_config is None  # not a 3.x model
+
+    fake.models.generate_content.return_value = SimpleNamespace(
+        candidates=[SimpleNamespace(finish_reason="MAX_TOKENS", content=SimpleNamespace(parts=[]))]
+    )
+    with pytest.raises(LLMProviderError, match="truncated"):
+        provider.complete(system_prompt="s", messages=[{"role": "user", "content": "hi"}], tools=[], max_tokens=10, timeout_seconds=5.0)

@@ -6,12 +6,18 @@ from typing import Any, Callable
 
 import httpx
 
-from analysis_service import ANALYSIS_SELECT_COLUMNS, format_analysis_row
+from analysis_service import (
+    ANALYSIS_SELECT_COLUMNS,
+    LOCALITY_SELECT_COLUMNS,
+    format_analysis_row,
+    format_locality_row,
+)
 from chat_tools import SITE_SELECT_COLUMNS
 
 logger = logging.getLogger(__name__)
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent.parent / "frontend" / "public" / "demo-data"
 
 
 def _download_png(url: str) -> bytes | None:
@@ -39,10 +45,11 @@ def export_offline_demo_bundle(
     radius_km: int = 10,
     downloader: Callable[[str], bytes | None] = _download_png,
 ) -> dict[str, int]:
-    """Export sites.json, analyses.json (keyed by site_id -> analysis_type), and overlay PNGs.
+    """Export sites.json, analyses.json (keyed by site_id -> analysis_type), overlay PNGs
+    and localities.json.
 
     Output matches frontend/src/api/offlineManifest.ts so the offline dashboard works
-    with zero network access and relative overlay paths only.
+    without network access, using relative overlay paths only.
     """
     output_dir = Path(output_dir)
     overlays_dir = output_dir / "overlays"
@@ -64,7 +71,19 @@ def export_offline_demo_bundle(
         .order("created_at", desc=True)
         .execute()
     )
-    raw_analyses = analyses_res.data or []
+    raw_analyses = [row for row in (analyses_res.data or []) if row.get("site_id")]
+
+    try:
+        localities_res = (
+            supabase_client.table("mineral_localities")
+            .select(LOCALITY_SELECT_COLUMNS)
+            .order("id")
+            .execute()
+        )
+        raw_localities = localities_res.data or []
+    except Exception as exc:  # noqa: BLE001 - table may not exist on older projects
+        logger.warning("Could not read mineral_localities: %s", type(exc).__name__)
+        raw_localities = []
 
     keyed_analyses: dict[str, dict[str, dict[str, Any]]] = {}
     png_count = 0
@@ -114,11 +133,21 @@ def export_offline_demo_bundle(
         encoding="utf-8",
     )
 
+    localities_by_site: dict[str, list[dict[str, Any]]] = {}
+    for row in raw_localities:
+        formatted_loc = format_locality_row(row)
+        localities_by_site.setdefault(formatted_loc["site_id"], []).append(formatted_loc)
+    (output_dir / "localities.json").write_text(
+        json.dumps(localities_by_site, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
     total_analyses = sum(len(by_type) for by_type in keyed_analyses.values())
     return {
         "sites": len(exported_sites),
         "analyses": total_analyses,
         "overlays": png_count,
+        "localities": sum(len(v) for v in localities_by_site.values()),
     }
 
 
@@ -128,8 +157,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--out",
-        default=str(Path(__file__).resolve().parent.parent / "demo"),
-        help="Target output folder (default: ../demo).",
+        default=str(DEFAULT_OUTPUT_DIR),
+        help="Target output folder (default: frontend/public/demo-data, which Vite serves at /demo-data).",
     )
     parser.add_argument(
         "--radius",
@@ -147,9 +176,11 @@ def main() -> None:
         Path(args.out),
         radius_km=args.radius,
     )
-    print(
-        f"Exported {summary['sites']} sites, {summary['analyses']} analyses, "
-        f"and {summary['overlays']} overlay PNGs to {Path(args.out).resolve()}"
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    logger.info(
+        "Exported %s sites, %s analyses, %s localities and %s overlay PNGs to %s",
+        summary["sites"], summary["analyses"], summary["localities"], summary["overlays"],
+        Path(args.out).resolve(),
     )
 
 
