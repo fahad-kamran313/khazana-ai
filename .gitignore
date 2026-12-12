@@ -24,3 +24,7 @@ data/raw/pakistan/*_repaired.pdf
 .env.*
 !.env.example
 backend/.env
+
+# Local tooling
+.claude/
+frontend/.firebaserc
