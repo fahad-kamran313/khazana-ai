@@ -33,62 +33,63 @@ export const ANALYSIS_TYPE_META: Record<
     label: string;
     shortLabel: string;
     description: string;
-    gradientCss: string;
+    /** Colour stops used by backend/earth_engine.py, low to high. */
+    palette: readonly string[];
     lowLabel: string;
     highLabel: string;
   }
 > = {
   clay_alteration: {
-    label: 'Clay & Alteration Index',
-    shortLabel: 'Clay & Alteration (SWIR)',
-    description: 'Sentinel-2 SWIR ratio highlighting hydrothermally altered clay/sericite zones.',
-    gradientCss: 'linear-gradient(90deg, #1d4ed8 0%, #06b6d4 28%, #22c55e 52%, #eab308 76%, #ef4444 100%)',
-    lowLabel: 'Low Alteration',
-    highLabel: 'High Clay / Alunite Signal',
+    label: 'Clay alteration (B11/B12)',
+    shortLabel: 'Clay alteration',
+    description: 'Sentinel-2 SWIR band ratio. High values suggest hydroxyl-bearing clay or carbonate minerals on bare ground.',
+    palette: ['#2c7bb6', '#abd9e9', '#ffffbf', '#fdae61', '#d7191c'],
+    lowLabel: 'Low ratio',
+    highLabel: 'High ratio',
   },
   iron_oxide: {
-    label: 'Iron-Oxide Index',
-    shortLabel: 'Iron-Oxide (Gossan)',
-    description: 'Sentinel-2 red/blue ratio highlighting iron-oxide caps (gossans) over oxidised ground.',
-    gradientCss: 'linear-gradient(90deg, #1e293b 0%, #78350f 35%, #d97706 70%, #ef4444 100%)',
-    lowLabel: 'Low Iron Oxide',
-    highLabel: 'Strong Gossan Signature',
+    label: 'Iron oxide (B4/B2)',
+    shortLabel: 'Iron oxide',
+    description: 'Sentinel-2 red/blue band ratio. High values suggest ferric iron staining on exposed rock.',
+    palette: ['#2c7bb6', '#abd9e9', '#ffffbf', '#fdae61', '#d7191c'],
+    lowLabel: 'Low ratio',
+    highLabel: 'High ratio',
   },
   terrain: {
     label: 'Terrain (SRTM)',
-    shortLabel: 'Terrain (SRTM)',
-    description: 'NASA SRTM elevation, slope, and relief metrics for structural and access context.',
-    gradientCss: 'linear-gradient(90deg, #065f46 0%, #65a30d 35%, #ca8a04 68%, #d6d3d1 100%)',
-    lowLabel: 'Lower Elevation',
-    highLabel: 'High Relief / Ridge',
+    shortLabel: 'Terrain',
+    description: 'SRTM 30 m elevation and slope statistics for relief and access context.',
+    palette: ['#2b83ba', '#abdda4', '#ffffbf', '#fdae61', '#d7191c'],
+    lowLabel: 'Lower elevation',
+    highLabel: 'Higher elevation',
   },
   ndvi: {
-    label: 'Vegetation Cover (NDVI)',
-    shortLabel: 'Vegetation Cover (NDVI)',
-    description: 'Vegetation/snow cover screening to assess how much surface cover obscures rock signals.',
-    gradientCss: 'linear-gradient(90deg, #78350f 0%, #ca8a04 35%, #65a30d 70%, #15803d 100%)',
-    lowLabel: 'Bare / Arid Ground',
-    highLabel: 'Dense Vegetation',
+    label: 'Vegetation (NDVI)',
+    shortLabel: 'Vegetation',
+    description: 'Sentinel-2 NDVI and vegetated fraction. Shows how much cover may mask rock spectra.',
+    palette: ['#8c510a', '#d8b365', '#f6e8c3', '#a6dba0', '#1b7837'],
+    lowLabel: 'Bare ground',
+    highLabel: 'Dense vegetation',
   },
   regional_anomaly: {
-    label: 'Regional Anomaly',
-    shortLabel: 'Regional Anomaly',
-    description: 'Zonal statistics comparing the target radius against the surrounding 50 km region.',
-    gradientCss: 'linear-gradient(90deg, #312e81 0%, #2563eb 35%, #14b8a6 65%, #f59e0b 100%)',
-    lowLabel: 'Background',
-    highLabel: 'Elevated Regional Z-Score',
+    label: 'Regional anomaly (z-score)',
+    shortLabel: 'Regional anomaly',
+    description: 'Combined iron oxide and clay signal compared with the surrounding region (at least 50 km).',
+    palette: ['#2c7bb6', '#abd9e9', '#ffffbf', '#fdae61', '#d7191c'],
+    lowLabel: 'Below background',
+    highLabel: 'Above background',
   },
 };
 
 const METRIC_LABELS: Record<string, { label: string; unit?: string; isPercent?: boolean }> = {
-  mean: { label: 'Mean Index' },
-  max: { label: 'Peak (Max)' },
-  regional_percentile: { label: 'Regional Percentile', unit: '%' },
-  elevation_mean_m: { label: 'Mean Elevation', unit: 'm' },
-  elevation_max_m: { label: 'Max Elevation', unit: 'm' },
-  slope_mean_deg: { label: 'Mean Slope', unit: '°' },
-  vegetated_fraction: { label: 'Vegetated Fraction', isPercent: true },
-  z_score: { label: 'Regional Z-Score', unit: 'σ' },
+  mean: { label: 'Mean' },
+  max: { label: 'Maximum' },
+  regional_percentile: { label: 'Regional percentile', unit: '%' },
+  elevation_mean_m: { label: 'Mean elevation', unit: 'm' },
+  elevation_max_m: { label: 'Max elevation', unit: 'm' },
+  slope_mean_deg: { label: 'Mean slope', unit: '°' },
+  vegetated_fraction: { label: 'Vegetated area', isPercent: true },
+  z_score: { label: 'Regional z-score', unit: 'σ' },
 };
 
 export function formatCommodity(commodity: string | null | undefined): string {

@@ -1,163 +1,143 @@
 import {
   ApiError,
+  parseLocalitiesSafely,
   parseSitesSafely,
   type AnalysisRequest,
   type AnalysisResult,
+  type ChatHistoryMessage,
   type ChatResponse,
+  type Locality,
   type Site,
 } from '../types/contract';
-import { ANALYSIS_TYPE_META } from '../lib/formatters';
 import type { DataSource, HealthStatus, SiteQueryFilters, SitesFetchResult } from './dataSource';
-import {
-  OFFLINE_MANIFEST,
-  parseOfflineAnalysesManifest,
-  resolveOfflineOverlayUrl,
-  type KeyedAnalysesMap,
-} from './offlineManifest';
+import { OFFLINE_MANIFEST, parseOfflineAnalysesManifest, type KeyedAnalysesMap } from './offlineManifest';
 
+/**
+ * Read-only data source backed by the exported demo bundle. It never fabricates results:
+ * anything that is not pre-computed (point analyses, other radii, chat) reports that a
+ * live connection is required.
+ */
 export class OfflineBundle implements DataSource {
   readonly mode = 'offline' as const;
 
   private sitesCache: { items: Site[]; skippedCount: number } | null = null;
   private analysesCache: KeyedAnalysesMap | null = null;
+  private localitiesCache: Record<string, Locality[]> | null = null;
 
   resetCache(): void {
     this.sitesCache = null;
     this.analysesCache = null;
+    this.localitiesCache = null;
   }
 
   private async fetchLocalJson(url: string): Promise<unknown> {
     const response = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!response.ok) {
-      throw new ApiError(
-        `Offline demo asset not found (${url})`,
-        response.status,
-        'INTERNAL_ERROR',
-      );
+      throw new ApiError(`Offline demo asset not found (${url})`, response.status, 'INTERNAL_ERROR');
     }
     return response.json();
   }
 
-  private async loadSites(): Promise<{ items: Site[]; skippedCount: number }> {
+  private async loadSites() {
     if (this.sitesCache) return this.sitesCache;
-    const raw = await this.fetchLocalJson(OFFLINE_MANIFEST.sitesUrl);
-    const parsed = parseSitesSafely(raw);
-    this.sitesCache = parsed;
-    return parsed;
+    this.sitesCache = parseSitesSafely(await this.fetchLocalJson(OFFLINE_MANIFEST.sitesUrl));
+    return this.sitesCache;
   }
 
   private async loadAnalyses(): Promise<KeyedAnalysesMap> {
     if (this.analysesCache) return this.analysesCache;
-    const raw = await this.fetchLocalJson(OFFLINE_MANIFEST.analysesUrl);
-    const parsed = parseOfflineAnalysesManifest(raw);
-    this.analysesCache = parsed;
-    return parsed;
+    this.analysesCache = parseOfflineAnalysesManifest(await this.fetchLocalJson(OFFLINE_MANIFEST.analysesUrl));
+    return this.analysesCache;
+  }
+
+  private async loadLocalities(): Promise<Record<string, Locality[]>> {
+    if (this.localitiesCache) return this.localitiesCache;
+    let raw: unknown = {};
+    try {
+      raw = await this.fetchLocalJson(OFFLINE_MANIFEST.localitiesUrl);
+    } catch {
+      raw = {};
+    }
+    const map: Record<string, Locality[]> = {};
+    if (raw && typeof raw === 'object') {
+      for (const [siteId, list] of Object.entries(raw as Record<string, unknown>)) {
+        map[siteId] = parseLocalitiesSafely(list);
+      }
+    }
+    this.localitiesCache = map;
+    return map;
   }
 
   async getHealth(): Promise<HealthStatus> {
-    return {
-      online: false,
-      mode: 'offline',
-      message: 'Offline Demo Mode',
-    };
+    return { online: false, mode: 'offline', message: 'Offline demo data', checks: {} };
   }
 
   async getSites(filters?: SiteQueryFilters): Promise<SitesFetchResult> {
     const { items, skippedCount } = await this.loadSites();
+    const q = filters?.q?.trim().toLowerCase();
     const filtered = filters
       ? items.filter((site) => {
           if (filters.commodity && site.commodity !== filters.commodity) return false;
-          if (filters.commodity_group && site.commodity_group !== filters.commodity_group) {
-            return false;
-          }
+          if (filters.commodity_group && site.commodity_group !== filters.commodity_group) return false;
           if (filters.province && site.province !== filters.province) return false;
           if (filters.tier !== undefined && site.tier !== filters.tier) return false;
+          if (q && !`${site.name} ${site.district ?? ''} ${site.id}`.toLowerCase().includes(q)) return false;
           return true;
         })
       : items;
-
-    return {
-      sites: filtered,
-      skippedCount,
-      servedFrom: 'offline',
-    };
+    return { sites: filtered, skippedCount, servedFrom: 'offline' };
   }
 
   async getSite(id: string): Promise<Site> {
     const { items } = await this.loadSites();
     const match = items.find((s) => s.id === id);
-    if (!match) {
-      throw new ApiError('Site not found in offline demo bundle.', 404, 'SITE_NOT_FOUND');
-    }
+    if (!match) throw new ApiError('Site not found in the offline demo bundle.', 404, 'SITE_NOT_FOUND');
     return match;
   }
 
   async getSiteAnalyses(siteId: string): Promise<AnalysisResult[]> {
-    const map = await this.loadAnalyses();
-    const byType = map[siteId];
+    const byType = (await this.loadAnalyses())[siteId];
     if (!byType) return [];
     return Object.values(byType).filter((item): item is AnalysisResult => Boolean(item));
   }
 
+  async getAllAnalyses(): Promise<AnalysisResult[]> {
+    return Object.values(await this.loadAnalyses()).flatMap((byType) =>
+      Object.values(byType).filter((item): item is AnalysisResult => Boolean(item)),
+    );
+  }
+
+  async getSiteLocalities(siteId: string): Promise<Locality[]> {
+    return (await this.loadLocalities())[siteId] ?? [];
+  }
+
   async runAnalysis(request: AnalysisRequest): Promise<AnalysisResult> {
-    const map = await this.loadAnalyses();
-    if (request.site_id !== null) {
-      const match = map[request.site_id]?.[request.analysis_type];
-      if (match) {
-        return { ...match, radius_km: request.radius_km, cached: true };
-      }
+    if (request.site_id === null) {
+      throw new ApiError('Point analysis needs a live connection to Google Earth Engine.', 503, 'ANALYSIS_FAILED');
+    }
+    const match = (await this.loadAnalyses())[request.site_id]?.[request.analysis_type];
+    if (!match) {
+      throw new ApiError('No cached result for this site and analysis type in the offline bundle.', 404, 'ANALYSIS_FAILED');
+    }
+    if (match.radius_km !== request.radius_km) {
       throw new ApiError(
-        'No pre-cached offline analysis available for this site and analysis type.',
-        404,
+        `Only the ${match.radius_km} km result is cached offline. Connect to the live backend for ${request.radius_km} km.`,
+        503,
         'ANALYSIS_FAILED',
       );
     }
-
-    const delta = request.radius_km / 111;
-    return {
-      analysis_id: `offline-point-${request.analysis_type}-${Date.now()}`,
-      site_id: null,
-      lat: request.lat,
-      lon: request.lon,
-      analysis_type: request.analysis_type,
-      radius_km: request.radius_km,
-      numbers:
-        request.analysis_type === 'terrain'
-          ? { elevation_mean_m: 1180, elevation_max_m: 1620, slope_mean_deg: 11.4 }
-          : request.analysis_type === 'ndvi'
-            ? { mean: 0.16, vegetated_fraction: 0.18 }
-            : request.analysis_type === 'regional_anomaly'
-              ? { z_score: 0.85, regional_percentile: 74 }
-              : { mean: 1.18, max: 1.54, regional_percentile: 72 },
-      overlay: {
-        image_url: resolveOfflineOverlayUrl(
-          OFFLINE_MANIFEST.fallbackOverlayPath(request.analysis_type),
-        ),
-        bounds: {
-          south: request.lat - delta,
-          west: request.lon - delta,
-          north: request.lat + delta,
-          east: request.lon + delta,
-        },
-        legend: {
-          label: ANALYSIS_TYPE_META[request.analysis_type].label,
-          min: 0.15,
-          max: 1.85,
-        },
-      },
-      explanation:
-        'Offline demo screening preview for an unmapped coordinate. Connect to the live FastAPI backend for live Google Earth Engine computation. Spectral alteration indices are weakened by vegetation, cloud, or snow cover.',
-      cached: true,
-      created_at: new Date().toISOString(),
-    };
+    if (request.locality_id && match.locality_id && match.locality_id !== request.locality_id) {
+      throw new ApiError('Only one locality is cached offline for this site.', 404, 'ANALYSIS_FAILED');
+    }
+    return { ...match, cached: true };
   }
 
   async chat(): Promise<ChatResponse> {
-    throw new ApiError(
-      'AI Geologist requires a live connection.',
-      503,
-      'LLM_UNAVAILABLE',
-    );
+    throw new ApiError('The AI geologist requires a live connection.', 503, 'LLM_UNAVAILABLE');
+  }
+
+  async getChatHistory(): Promise<ChatHistoryMessage[]> {
+    return [];
   }
 }
 

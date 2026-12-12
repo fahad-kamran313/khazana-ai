@@ -3,6 +3,7 @@ import {
   DEFAULT_RADIUS_KM,
   type AnalysisResult,
   type AnalysisType,
+  type ChatHistoryMessage,
   type ChatSource,
   type RadiusKm,
   type ToolTraceEntry,
@@ -22,9 +23,15 @@ export interface ChatMessageEntry {
   timestamp: string;
 }
 
-export interface UnmappedPoint {
+export interface MapPoint {
   lat: number;
   lon: number;
+}
+
+export const GLOBAL_THREAD_KEY = '__global__';
+
+export function threadKeyFor(siteId: string | null | undefined): string {
+  return siteId ?? GLOBAL_THREAD_KEY;
 }
 
 interface AppState {
@@ -36,17 +43,23 @@ interface AppState {
   selectedTiers: Array<1 | 2 | 3>;
 
   selectedSiteId: string | null;
-  unmappedPoint: UnmappedPoint | null;
+  selectedLocalityId: string | null;
+  unmappedPoint: MapPoint | null;
   activeTab: InspectorTab;
 
   activeAnalysisType: AnalysisType;
   radiusKm: RadiusKm;
   activeOverlay: AnalysisResult | null;
-  overlayVisible: boolean;
-  overlayOpacity: number;
+  /** Layers drawn on every site, bottom to top. */
+  visibleLayers: AnalysisType[];
+  layerOpacity: Record<AnalysisType, number>;
+  showBoundaries: boolean;
+  showProvinces: boolean;
+  showLabels: boolean;
   analysisCacheBySite: Record<string, AnalysisResult[]>;
 
   chatByKey: Record<string, ChatMessageEntry[]>;
+  chatHydrated: boolean;
   mapResetToken: number;
   mapFocusToken: number;
 
@@ -57,26 +70,28 @@ interface AppState {
   setSelectedProvince: (province: string | null) => void;
   toggleTier: (tier: 1 | 2 | 3) => void;
   resetFilters: () => void;
-  applyAgentFilters: (filters: {
-    province?: string | null;
-    commodityGroup?: string | null;
-    commodity?: string | null;
-  }) => void;
+  applyAgentFilters: (filters: { province?: string | null; commodityGroup?: string | null; commodity?: string | null }) => void;
   triggerMapReset: () => void;
 
   selectSite: (siteId: string | null) => void;
-  setUnmappedPoint: (point: UnmappedPoint | null) => void;
+  setSelectedLocality: (localityId: string | null) => void;
+  setUnmappedPoint: (point: MapPoint | null) => void;
   setActiveTab: (tab: InspectorTab) => void;
 
   setActiveAnalysisType: (type: AnalysisType) => void;
   setRadiusKm: (radius: RadiusKm) => void;
   setActiveOverlay: (overlay: AnalysisResult | null) => void;
-  setOverlayVisible: (visible: boolean) => void;
-  setOverlayOpacity: (opacity: number) => void;
+  toggleLayer: (type: AnalysisType) => void;
+  setVisibleLayers: (types: AnalysisType[]) => void;
+  setLayerOpacity: (type: AnalysisType, opacity: number) => void;
+  toggleMapFeature: (feature: 'showBoundaries' | 'showProvinces' | 'showLabels') => void;
   upsertSiteAnalysis: (siteId: string, analysis: AnalysisResult) => void;
   setSiteAnalyses: (siteId: string, analyses: AnalysisResult[]) => void;
 
   appendChatMessage: (threadKey: string, entry: ChatMessageEntry) => void;
+  hydrateChat: (messages: ChatHistoryMessage[]) => void;
+  /** Removes one account's chat and results when it signs out. */
+  clearUserData: () => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -87,22 +102,27 @@ export const useAppStore = create<AppState>((set) => ({
   selectedProvince: null,
   selectedTiers: [],
 
-  selectedSiteId: 'PK001',
+  selectedSiteId: null,
+  selectedLocalityId: null,
   unmappedPoint: null,
   activeTab: 'details',
 
   activeAnalysisType: 'clay_alteration',
   radiusKm: DEFAULT_RADIUS_KM,
   activeOverlay: null,
-  overlayVisible: true,
-  overlayOpacity: 0.75,
+  visibleLayers: ['clay_alteration'],
+  layerOpacity: { iron_oxide: 0.75, clay_alteration: 0.75, terrain: 0.75, ndvi: 0.75, regional_anomaly: 0.75 },
+  showBoundaries: true,
+  showProvinces: true,
+  showLabels: true,
   analysisCacheBySite: {},
 
   chatByKey: {},
+  chatHydrated: false,
   mapResetToken: 0,
   mapFocusToken: 0,
 
-  setDataMode: (dataMode) => set({ dataMode }),
+  setDataMode: (dataMode) => set({ dataMode, chatHydrated: false, activeOverlay: null, analysisCacheBySite: {}, radiusKm: DEFAULT_RADIUS_KM }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
   toggleCommodityGroup: (group) =>
@@ -129,13 +149,7 @@ export const useAppStore = create<AppState>((set) => ({
     })),
 
   resetFilters: () =>
-    set({
-      searchQuery: '',
-      selectedCommodityGroups: [],
-      selectedCommodities: [],
-      selectedProvince: null,
-      selectedTiers: [],
-    }),
+    set({ searchQuery: '', selectedCommodityGroups: [], selectedCommodities: [], selectedProvince: null, selectedTiers: [] }),
 
   applyAgentFilters: ({ province, commodityGroup, commodity }) =>
     set({
@@ -146,65 +160,97 @@ export const useAppStore = create<AppState>((set) => ({
       selectedTiers: [],
     }),
 
-  triggerMapReset: () =>
-    set((state) => ({
-      mapResetToken: state.mapResetToken + 1,
-    })),
+  triggerMapReset: () => set((state) => ({ mapResetToken: state.mapResetToken + 1 })),
 
   selectSite: (selectedSiteId) =>
     set((state) => ({
       selectedSiteId,
+      selectedLocalityId: null,
       unmappedPoint: null,
+      activeOverlay: selectedSiteId ? state.activeOverlay : null,
       mapFocusToken: selectedSiteId ? state.mapFocusToken + 1 : state.mapFocusToken,
     })),
 
+  setSelectedLocality: (selectedLocalityId) => set({ selectedLocalityId }),
+
   setUnmappedPoint: (unmappedPoint) =>
-    set({
+    set((state) => ({
       unmappedPoint,
-      selectedSiteId: unmappedPoint ? null : undefined,
-      activeTab: unmappedPoint ? 'analysis' : 'details',
-    }),
+      selectedSiteId: unmappedPoint ? null : state.selectedSiteId,
+      selectedLocalityId: unmappedPoint ? null : state.selectedLocalityId,
+      activeOverlay: unmappedPoint ? null : state.activeOverlay,
+      activeTab: unmappedPoint ? 'analysis' : state.activeTab,
+      mapFocusToken: unmappedPoint ? state.mapFocusToken + 1 : state.mapFocusToken,
+    })),
 
   setActiveTab: (activeTab) => set({ activeTab }),
 
-  setActiveAnalysisType: (activeAnalysisType) => set({ activeAnalysisType }),
+  // Choosing an analysis also draws it: it replaces a single layer, or joins a stack on top.
+  setActiveAnalysisType: (activeAnalysisType) =>
+    set((state) => ({
+      activeAnalysisType,
+      visibleLayers:
+        state.visibleLayers.length <= 1
+          ? [activeAnalysisType]
+          : [...state.visibleLayers.filter((t) => t !== activeAnalysisType), activeAnalysisType],
+    })),
   setRadiusKm: (radiusKm) => set({ radiusKm }),
-  setActiveOverlay: (activeOverlay) =>
-    set({
-      activeOverlay,
-      overlayVisible: activeOverlay ? true : false,
-    }),
-  setOverlayVisible: (overlayVisible) => set({ overlayVisible }),
-  setOverlayOpacity: (overlayOpacity) =>
-    set({ overlayOpacity: Math.min(1, Math.max(0, overlayOpacity)) }),
+  setActiveOverlay: (activeOverlay) => set({ activeOverlay }),
+  toggleLayer: (type) =>
+    set((state) =>
+      state.visibleLayers.includes(type)
+        ? { visibleLayers: state.visibleLayers.filter((t) => t !== type) }
+        : { visibleLayers: [...state.visibleLayers, type], activeAnalysisType: type },
+    ),
+  setVisibleLayers: (types) => set({ visibleLayers: Array.from(new Set(types)) }),
+  setLayerOpacity: (type, opacity) =>
+    set((state) => ({ layerOpacity: { ...state.layerOpacity, [type]: Math.min(1, Math.max(0, opacity)) } })),
+  toggleMapFeature: (feature) => set((state) => ({ [feature]: !state[feature] })),
 
   upsertSiteAnalysis: (siteId, analysis) =>
     set((state) => {
       const existing = state.analysisCacheBySite[siteId] ?? [];
       const filtered = existing.filter(
-        (a) => !(a.analysis_type === analysis.analysis_type && a.radius_km === analysis.radius_km),
+        (a) =>
+          !(
+            a.analysis_type === analysis.analysis_type &&
+            a.radius_km === analysis.radius_km &&
+            (a.locality_id ?? null) === (analysis.locality_id ?? null)
+          ),
       );
-      return {
-        analysisCacheBySite: {
-          ...state.analysisCacheBySite,
-          [siteId]: [analysis, ...filtered],
-        },
-      };
+      return { analysisCacheBySite: { ...state.analysisCacheBySite, [siteId]: [analysis, ...filtered] } };
     }),
 
   setSiteAnalyses: (siteId, analyses) =>
-    set((state) => ({
-      analysisCacheBySite: {
-        ...state.analysisCacheBySite,
-        [siteId]: analyses,
-      },
-    })),
+    set((state) => ({ analysisCacheBySite: { ...state.analysisCacheBySite, [siteId]: analyses } })),
 
   appendChatMessage: (threadKey, entry) =>
     set((state) => ({
-      chatByKey: {
-        ...state.chatByKey,
-        [threadKey]: [...(state.chatByKey[threadKey] ?? []), entry],
-      },
+      chatByKey: { ...state.chatByKey, [threadKey]: [...(state.chatByKey[threadKey] ?? []), entry] },
     })),
+
+  clearUserData: () =>
+    set({ chatByKey: {}, chatHydrated: false, analysisCacheBySite: {}, activeOverlay: null, selectedSiteId: null, selectedLocalityId: null, unmappedPoint: null, activeTab: 'details' }),
+
+  hydrateChat: (messages) =>
+    set((state) => {
+      if (state.chatHydrated) return { chatHydrated: true };
+      const chatByKey: Record<string, ChatMessageEntry[]> = {};
+      for (const msg of messages) {
+        const key = threadKeyFor(msg.site_id);
+        (chatByKey[key] ??= []).push({
+          id: `history-${msg.id}`,
+          role: msg.role,
+          content: msg.content,
+          sources: [],
+          analyses: [],
+          timestamp: msg.created_at ?? new Date().toISOString(),
+        });
+      }
+      // Messages sent during this page load win over stored history for the same thread.
+      for (const [key, entries] of Object.entries(state.chatByKey)) {
+        chatByKey[key] = [...(chatByKey[key] ?? []), ...entries];
+      }
+      return { chatByKey, chatHydrated: true };
+    }),
 }));

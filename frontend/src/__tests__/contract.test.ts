@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import demoSites from '../../public/demo-data/sites.json';
 import demoAnalyses from '../../public/demo-data/analyses.json';
 import {
+  ChatResponseSchema,
   DEFAULT_RADIUS_KM,
   hasSiteCoordinates,
   normalizeSite,
   parseAnalysesSafely,
+  parseLocalitiesSafely,
   parseSitesSafely,
 } from '../types/contract';
 import {
@@ -130,5 +132,40 @@ describe('Contract v4 zod schemas & normalizer with real data/processed/ sites',
     ]);
     expect(parsed.items).toHaveLength(1);
     expect(parsed.items[0]?.overlay).toBeNull();
+  });
+
+  it('parses localities and keeps locality_id on analyses', () => {
+    const localities = parseLocalitiesSafely([
+      { id: 'MB001', site_id: 'PK005', name: 'Sola', lat: 30.734367, lon: 67.812117, source_name: 'Kakar et al. (2013)' },
+      { id: 'bad', site_id: 'PK005', name: 'Off map', lat: 10, lon: 10 },
+    ]);
+    expect(localities).toHaveLength(1);
+    expect(localities[0]?.location_precision).toBe('area');
+    expect(localities[0]?.massif).toBeNull();
+
+    const parsed = parseAnalysesSafely([
+      { analysis_id: 'a', site_id: 'PK005', locality_id: 'MB001', lat: 30.73, lon: 67.81, analysis_type: 'terrain', radius_km: 10, numbers: {}, overlay: null, explanation: 'x', cached: true, created_at: null },
+    ]);
+    expect(parsed.items[0]?.locality_id).toBe('MB001');
+  });
+
+  it('parses chat responses with focus_point map actions, tool traces and model', () => {
+    const parsed = ChatResponseSchema.parse({
+      session_id: 's',
+      reply: 'ok',
+      sources: [{ source_name: 'USGS', source_url: null }],
+      analyses: [],
+      map_actions: [
+        { type: 'focus_point', lat: 29.5, lon: 63.2, analysis_type: 'ndvi' },
+        { type: 'focus_site', site_id: 'PK001' },
+        { type: 'teleport' },
+      ],
+      tool_trace: [{ tool: 'run_analysis', status: 'ok', summary: 'ndvi' }],
+      model: 'gemini-3.5-flash-lite',
+    });
+    expect(parsed.map_actions).toHaveLength(2);
+    expect(parsed.map_actions[0]).toMatchObject({ type: 'focus_point', lat: 29.5, lon: 63.2, analysis_type: 'ndvi' });
+    expect(parsed.model).toBe('gemini-3.5-flash-lite');
+    expect(parsed.tool_trace[0]?.tool).toBe('run_analysis');
   });
 });

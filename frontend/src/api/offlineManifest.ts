@@ -1,51 +1,38 @@
-import {
-  AnalysisResultSchema,
-  type AnalysisResult,
-  type AnalysisType,
-} from '../types/contract';
+import { AnalysisResultSchema, type AnalysisResult, type AnalysisType } from '../types/contract';
 
 /**
- * Single isolation point for all offline demo bundle paths & export layout assumptions.
- * When the backend delivers the real offline export on 10–11 Dec, only this file needs updating.
+ * Paths of the offline demo bundle written by backend/demo_export.py into
+ * frontend/public/demo-data (served by Vite at /demo-data).
  */
 export const OFFLINE_MANIFEST = {
   baseDir: '/demo-data',
   sitesUrl: '/demo-data/sites.json',
   analysesUrl: '/demo-data/analyses.json',
+  localitiesUrl: '/demo-data/localities.json',
   boundariesUrl: '/data/pakistan_admin1_demo.geojson',
-  fallbackOverlayPath: (type: AnalysisType) => `overlays/${type}.png`,
+  outsideMaskUrl: '/data/pakistan_outside_mask.geojson',
 } as const;
 
 export type KeyedAnalysesMap = Record<string, Partial<Record<AnalysisType, AnalysisResult>>>;
 
 export function resolveOfflineOverlayUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
-  if (
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('/')
-  ) {
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
     return trimmed;
   }
-  const cleaned = trimmed.replace(/^\.\//, '');
-  return `${OFFLINE_MANIFEST.baseDir}/${cleaned}`;
+  return `${OFFLINE_MANIFEST.baseDir}/${trimmed.replace(/^\.\//, '')}`;
 }
 
 function normalizeOverlayUrl(result: AnalysisResult): AnalysisResult {
   if (!result.overlay) return result;
   return {
     ...result,
-    overlay: {
-      ...result.overlay,
-      image_url: resolveOfflineOverlayUrl(result.overlay.image_url),
-    },
+    overlay: { ...result.overlay, image_url: resolveOfflineOverlayUrl(result.overlay.image_url) },
   };
 }
 
 /**
- * Parses `public/demo-data/analyses.json` keyed by `site_id` then `analysis_type`:
- * `{ [site_id]: { [analysis_type]: AnalysisResult } }`.
- * Also gracefully accepts a flat array fallback if a future export uses an array.
+ * Parses analyses.json keyed by site_id then analysis_type. A flat array is also accepted.
  */
 export function parseOfflineAnalysesManifest(raw: unknown): KeyedAnalysesMap {
   const map: KeyedAnalysesMap = {};
@@ -54,10 +41,9 @@ export function parseOfflineAnalysesManifest(raw: unknown): KeyedAnalysesMap {
     for (const item of raw) {
       const parsed = AnalysisResultSchema.safeParse(item);
       if (!parsed.success || !parsed.data.site_id) continue;
-      const siteId = parsed.data.site_id;
-      const siteEntry = map[siteId] ?? {};
-      siteEntry[parsed.data.analysis_type] = normalizeOverlayUrl(parsed.data);
-      map[siteId] = siteEntry;
+      const entry = map[parsed.data.site_id] ?? {};
+      entry[parsed.data.analysis_type] = normalizeOverlayUrl(parsed.data);
+      map[parsed.data.site_id] = entry;
     }
     return map;
   }
@@ -65,18 +51,13 @@ export function parseOfflineAnalysesManifest(raw: unknown): KeyedAnalysesMap {
   if (raw && typeof raw === 'object') {
     for (const [siteId, byType] of Object.entries(raw as Record<string, unknown>)) {
       if (!byType || typeof byType !== 'object') continue;
-      const siteEntry: Partial<Record<AnalysisType, AnalysisResult>> = {};
-      for (const [, candidate] of Object.entries(byType as Record<string, unknown>)) {
+      const entry: Partial<Record<AnalysisType, AnalysisResult>> = {};
+      for (const candidate of Object.values(byType as Record<string, unknown>)) {
         const parsed = AnalysisResultSchema.safeParse(candidate);
-        if (parsed.success) {
-          siteEntry[parsed.data.analysis_type] = normalizeOverlayUrl(parsed.data);
-        }
+        if (parsed.success) entry[parsed.data.analysis_type] = normalizeOverlayUrl(parsed.data);
       }
-      if (Object.keys(siteEntry).length > 0) {
-        map[siteId] = siteEntry;
-      }
+      if (Object.keys(entry).length > 0) map[siteId] = entry;
     }
   }
-
   return map;
 }

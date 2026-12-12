@@ -38,10 +38,15 @@ describe('DataSource adapter error mapping & mode switching', () => {
     expect(e500Fallback.code).toBe('INTERNAL_ERROR');
   });
 
-  it('configures exact AbortController timeouts (10s sites, 60s analysis, 30s chat)', () => {
+  it('uses client timeouts longer than the backend budgets (10s sites, 90s analysis, 60s chat)', () => {
     expect(LIVE_API_TIMEOUTS_MS.sites).toBe(10_000);
-    expect(LIVE_API_TIMEOUTS_MS.analysis).toBe(60_000);
-    expect(LIVE_API_TIMEOUTS_MS.chat).toBe(30_000);
+    expect(LIVE_API_TIMEOUTS_MS.analysis).toBe(90_000);
+    expect(LIVE_API_TIMEOUTS_MS.chat).toBe(60_000);
+  });
+
+  it('maps HTTP 429 to RATE_LIMITED', () => {
+    expect(mapHttpErrorToApiError(429, { error: 'slow down', code: 'RATE_LIMITED' }).code).toBe('RATE_LIMITED');
+    expect(mapHttpErrorToApiError(429, null).code).toBe('RATE_LIMITED');
   });
 
   it('maps fetch AbortError to TIMEOUT and network failure to NETWORK_ERROR in LiveApi', async () => {
@@ -89,5 +94,15 @@ describe('DataSource adapter error mapping & mode switching', () => {
       code: 'SITE_NOT_FOUND',
       status: 404,
     });
+
+    // Offline never fabricates: other radii and point analyses need the live backend
+    await expect(
+      bundle.runAnalysis({ site_id: 'PK001', lat: null, lon: null, analysis_type: 'clay_alteration', radius_km: 25 }),
+    ).rejects.toMatchObject({ code: 'ANALYSIS_FAILED' });
+    await expect(
+      bundle.runAnalysis({ site_id: null, lat: 29.5, lon: 63.2, analysis_type: 'terrain', radius_km: 10 }),
+    ).rejects.toMatchObject({ code: 'ANALYSIS_FAILED', status: 503 });
+    await expect(bundle.chat()).rejects.toMatchObject({ code: 'LLM_UNAVAILABLE' });
+    expect(await bundle.getChatHistory()).toEqual([]);
   });
 });

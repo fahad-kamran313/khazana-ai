@@ -27,7 +27,8 @@
       },
       "explanation": "Within 10 km of Muslim Bagh (Jang Tor Ghar - Sola), the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of -0.18 (47.6th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:40:57.2554+00:00"
+      "created_at": "2026-12-09T20:40:57.2554+00:00",
+      "locality_id": "MB001"
     },
     "ndvi": {
       "analysis_id": "f21d6bc4-4d0f-4557-baa8-e67f785ec385",
@@ -56,7 +57,8 @@
       },
       "explanation": "Within 10 km of Muslim Bagh (Jang Tor Ghar - Sola), cloud-masked Sentinel-2 NDVI averages 0.079 with 0.6% vegetated area (NDVI > 0.2), indicating predominantly bare ground, which provides favorable exposure for surface mineral indices. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:40:03.88046+00:00"
+      "created_at": "2026-12-09T20:40:03.88046+00:00",
+      "locality_id": "MB001"
     },
     "clay_alteration": {
       "analysis_id": "709fc973-aba6-44d6-8a83-3a223f5ef04f",
@@ -86,7 +88,8 @@
       },
       "explanation": "Within 10 km of Muslim Bagh (Jang Tor Ghar - Sola), the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.17 (max 1.83), at the 70.4th regional percentile (moderate hydroxyl/clay signal near the regional background). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:39:46.32572+00:00"
+      "created_at": "2026-12-09T20:39:46.32572+00:00",
+      "locality_id": "MB001"
     },
     "iron_oxide": {
       "analysis_id": "dd612abd-7bb3-4e1a-af65-60d1a3684119",
@@ -116,7 +119,8 @@
       },
       "explanation": "Within 10 km of Muslim Bagh (Jang Tor Ghar - Sola), the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.49 (max 1.99), placing it at the 33.2th regional percentile (low ferric iron-oxide response compared to the surrounding region). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:39:12.469943+00:00"
+      "created_at": "2026-12-09T20:39:12.469943+00:00",
+      "locality_id": "MB001"
     },
     "terrain": {
       "analysis_id": "38dee31a-51b6-4985-ade6-5756ed2a92f8",
@@ -146,7 +150,8 @@
       },
       "explanation": "Within 10 km of Muslim Bagh (Jang Tor Ghar - Sola), SRTM 30 m elevation averages 2128.3 m (peaking at 3002.0 m) with an average slope of 10.7 degrees, indicating moderately sloped terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:38:36.335267+00:00"
+      "created_at": "2026-12-09T20:38:36.335267+00:00",
+      "locality_id": "MB001"
     }
   },
   "PK010": {
@@ -177,7 +182,8 @@
       },
       "explanation": "Within 10 km of Swat Emerald Area, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of +0.02 (46.6th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:38:29.009153+00:00"
+      "created_at": "2026-12-09T20:38:29.009153+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "b90c4ed2-9595-47af-a72c-6ae862548aaa",
@@ -206,7 +212,8 @@
       },
       "explanation": "Within 10 km of Swat Emerald Area, cloud-masked Sentinel-2 NDVI averages 0.468 with 87.2% vegetated area (NDVI > 0.2), indicating substantial vegetation cover, which strongly masks surface rock spectra; prioritize terrain and geological reports over bare-rock mineral ratios. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:37:33.696599+00:00"
+      "created_at": "2026-12-09T20:37:33.696599+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "632fe805-bef6-48e4-8511-9972e1d449d3",
@@ -236,7 +243,8 @@
       },
       "explanation": "Within 10 km of Swat Emerald Area, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.42 (max 2.36), at the 31.3th regional percentile (low hydroxyl/clay signal compared to the surrounding region). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:37:05.765209+00:00"
+      "created_at": "2026-12-09T20:37:05.765209+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "8adccd5d-75e4-4294-9cab-2a090262d4c7",
@@ -266,7 +274,8 @@
       },
       "explanation": "Within 10 km of Swat Emerald Area, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.64 (max 14.45), placing it at the 74.2th regional percentile (moderate ferric iron-oxide response near the regional background). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:36:16.136409+00:00"
+      "created_at": "2026-12-09T20:36:16.136409+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "f9987651-8a11-40bc-92d3-edd0bfecd5cd",
@@ -296,7 +305,8 @@
       },
       "explanation": "Within 10 km of Swat Emerald Area, SRTM 30 m elevation averages 1132.3 m (peaking at 2152.0 m) with an average slope of 14.2 degrees, indicating moderately sloped terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:35:31.759702+00:00"
+      "created_at": "2026-12-09T20:35:31.759702+00:00",
+      "locality_id": null
     }
   },
   "PK009": {
@@ -327,7 +337,8 @@
       },
       "explanation": "Within 10 km of Thar Block II, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of +0.25 (57.2th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:35:24.969895+00:00"
+      "created_at": "2026-12-09T20:35:24.969895+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "4ef0c66d-7c93-4808-b6a5-123c270ea934",
@@ -356,7 +367,8 @@
       },
       "explanation": "Within 10 km of Thar Block II, cloud-masked Sentinel-2 NDVI averages 0.122 with 3.1% vegetated area (NDVI > 0.2), indicating predominantly bare ground, which provides favorable exposure for surface mineral indices. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:35:04.614111+00:00"
+      "created_at": "2026-12-09T20:35:04.614111+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "275314f0-f65c-47ce-a5c0-f2d262a10b89",
@@ -386,7 +398,8 @@
       },
       "explanation": "Within 10 km of Thar Block II, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.11 (max 1.63), at the 66.7th regional percentile (moderate hydroxyl/clay signal near the regional background). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:34:52.137122+00:00"
+      "created_at": "2026-12-09T20:34:52.137122+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "d8ceb001-6a9a-4b71-8529-7a142740498b",
@@ -416,7 +429,8 @@
       },
       "explanation": "Within 10 km of Thar Block II, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.80 (max 2.66), placing it at the 50.2th regional percentile (moderate ferric iron-oxide response near the regional background). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:34:31.519644+00:00"
+      "created_at": "2026-12-09T20:34:31.519644+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "0a3e3777-8bff-4e8d-89e0-6d6df86cc8b6",
@@ -446,7 +460,8 @@
       },
       "explanation": "Within 10 km of Thar Block II, SRTM 30 m elevation averages 87.3 m (peaking at 150.0 m) with an average slope of 4.0 degrees, indicating relatively gentle terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:34:13.531384+00:00"
+      "created_at": "2026-12-09T20:34:13.531384+00:00",
+      "locality_id": null
     }
   },
   "PK008": {
@@ -477,7 +492,8 @@
       },
       "explanation": "Within 10 km of Chiniot, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of -0.05 (45.0th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:34:06.980855+00:00"
+      "created_at": "2026-12-09T20:34:06.980855+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "ead9aff2-0fd6-494b-8f49-eaf828cdfaab",
@@ -506,7 +522,8 @@
       },
       "explanation": "Within 10 km of Chiniot, cloud-masked Sentinel-2 NDVI averages 0.400 with 82.6% vegetated area (NDVI > 0.2), indicating substantial vegetation cover, which strongly masks surface rock spectra; prioritize terrain and geological reports over bare-rock mineral ratios. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:33:41.433408+00:00"
+      "created_at": "2026-12-09T20:33:41.433408+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "7f832bb1-f153-469d-a56c-46e7e1e35f57",
@@ -536,7 +553,8 @@
       },
       "explanation": "Within 10 km of Chiniot, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.38 (max 2.09), at the 77.3th regional percentile (elevated hydroxyl/clay alteration signal relative to the surrounding region). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:33:25.522075+00:00"
+      "created_at": "2026-12-09T20:33:25.522075+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "6e473a33-4ece-4a84-8e8e-500f33a95776",
@@ -566,7 +584,8 @@
       },
       "explanation": "Within 10 km of Chiniot, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.51 (max 2.63), placing it at the 23.0th regional percentile (low ferric iron-oxide response compared to the surrounding region). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:33:04.015729+00:00"
+      "created_at": "2026-12-09T20:33:04.015729+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "cac6d58c-cf62-4eed-9ad2-c2d545081a58",
@@ -596,7 +615,8 @@
       },
       "explanation": "Within 10 km of Chiniot, SRTM 30 m elevation averages 180.0 m (peaking at 257.0 m) with an average slope of 2.4 degrees, indicating relatively gentle terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:32:24.721187+00:00"
+      "created_at": "2026-12-09T20:32:24.721187+00:00",
+      "locality_id": null
     }
   },
   "PK007": {
@@ -627,7 +647,8 @@
       },
       "explanation": "Within 10 km of Khewra, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of +0.02 (49.6th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:32:19.306968+00:00"
+      "created_at": "2026-12-09T20:32:19.306968+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "7a751085-4026-427f-b882-174b7db2f9f9",
@@ -656,7 +677,8 @@
       },
       "explanation": "Within 10 km of Khewra, cloud-masked Sentinel-2 NDVI averages 0.329 with 81.7% vegetated area (NDVI > 0.2), indicating substantial vegetation cover, which strongly masks surface rock spectra; prioritize terrain and geological reports over bare-rock mineral ratios. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:31:54.806471+00:00"
+      "created_at": "2026-12-09T20:31:54.806471+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "d6dd12e0-9ea8-4523-9f38-7fbf9190fab1",
@@ -686,7 +708,8 @@
       },
       "explanation": "Within 10 km of Khewra, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.30 (max 2.28), at the 55.3th regional percentile (moderate hydroxyl/clay signal near the regional background). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:31:39.601626+00:00"
+      "created_at": "2026-12-09T20:31:39.601626+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "11d2dcee-7092-444e-be18-8bb7a808e9e9",
@@ -716,7 +739,8 @@
       },
       "explanation": "Within 10 km of Khewra, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.66 (max 3.05), placing it at the 52.3th regional percentile (moderate ferric iron-oxide response near the regional background). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:31:08.659278+00:00"
+      "created_at": "2026-12-09T20:31:08.659278+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "7214dc8d-d180-4fef-8b24-804f86fc0567",
@@ -746,7 +770,8 @@
       },
       "explanation": "Within 10 km of Khewra, SRTM 30 m elevation averages 402.5 m (peaking at 925.0 m) with an average slope of 9.1 degrees, indicating moderately sloped terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:30:44.339543+00:00"
+      "created_at": "2026-12-09T20:30:44.339543+00:00",
+      "locality_id": null
     }
   },
   "PK006": {
@@ -777,7 +802,8 @@
       },
       "explanation": "Within 10 km of Duddar, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of -0.29 (39.1th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:30:38.728612+00:00"
+      "created_at": "2026-12-09T20:30:38.728612+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "06d9af63-4a2a-4f2d-ad2e-860a91a2f5dd",
@@ -806,7 +832,8 @@
       },
       "explanation": "Within 10 km of Duddar, cloud-masked Sentinel-2 NDVI averages 0.130 with 10.7% vegetated area (NDVI > 0.2), indicating predominantly bare ground, which provides favorable exposure for surface mineral indices. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:30:02.355127+00:00"
+      "created_at": "2026-12-09T20:30:02.355127+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "725a0be5-666d-46ce-8cfc-c6b50ff13e8e",
@@ -836,7 +863,8 @@
       },
       "explanation": "Within 10 km of Duddar, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.12 (max 1.70), at the 37.6th regional percentile (low hydroxyl/clay signal compared to the surrounding region). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:29:33.269616+00:00"
+      "created_at": "2026-12-09T20:29:33.269616+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "56140965-1cae-4d19-831f-8e585a331a02",
@@ -866,7 +894,8 @@
       },
       "explanation": "Within 10 km of Duddar, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.71 (max 3.05), placing it at the 44.9th regional percentile (moderate ferric iron-oxide response near the regional background). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:29:07.880204+00:00"
+      "created_at": "2026-12-09T20:29:07.880204+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "0c7ddff1-1397-4fc2-b5cc-a56a0b7503ab",
@@ -896,7 +925,8 @@
       },
       "explanation": "Within 10 km of Duddar, SRTM 30 m elevation averages 638.5 m (peaking at 1200.0 m) with an average slope of 15.7 degrees, indicating steep, rugged terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:28:35.781497+00:00"
+      "created_at": "2026-12-09T20:28:35.781497+00:00",
+      "locality_id": null
     }
   },
   "PK004": {
@@ -927,7 +957,8 @@
       },
       "explanation": "Within 10 km of Koh-e-Sultan, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of -0.14 (56.6th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:28:30.355999+00:00"
+      "created_at": "2026-12-09T20:28:30.355999+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "da9a3d8a-6aa3-4f4f-80ac-2f73df91c37d",
@@ -956,7 +987,8 @@
       },
       "explanation": "Within 10 km of Koh-e-Sultan, cloud-masked Sentinel-2 NDVI averages 0.057 with 0.0% vegetated area (NDVI > 0.2), indicating predominantly bare ground, which provides favorable exposure for surface mineral indices. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:27:52.493417+00:00"
+      "created_at": "2026-12-09T20:27:52.493417+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "760b6530-f187-4fe6-9cf7-746b5096af3c",
@@ -986,7 +1018,8 @@
       },
       "explanation": "Within 10 km of Koh-e-Sultan, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.08 (max 1.71), at the 95.8th regional percentile (elevated hydroxyl/clay alteration signal relative to the surrounding region). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:27:36.429969+00:00"
+      "created_at": "2026-12-09T20:27:36.429969+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "5e2a8297-3d55-4ac6-b4ba-a745936b049d",
@@ -1016,7 +1049,8 @@
       },
       "explanation": "Within 10 km of Koh-e-Sultan, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.71 (max 31.54), placing it at the 48.8th regional percentile (moderate ferric iron-oxide response near the regional background). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:27:07.107551+00:00"
+      "created_at": "2026-12-09T20:27:07.107551+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "f571692e-e1c6-4829-80af-477f9452e5df",
@@ -1046,7 +1080,8 @@
       },
       "explanation": "Within 10 km of Koh-e-Sultan, SRTM 30 m elevation averages 1553.1 m (peaking at 2308.0 m) with an average slope of 16.2 degrees, indicating steep, rugged terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:26:39.955329+00:00"
+      "created_at": "2026-12-09T20:26:39.955329+00:00",
+      "locality_id": null
     }
   },
   "PK002": {
@@ -1077,7 +1112,8 @@
       },
       "explanation": "Within 10 km of Saindak, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of -0.04 (51.6th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:26:33.299773+00:00"
+      "created_at": "2026-12-09T20:26:33.299773+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "cd1b24d7-402a-4075-ae6c-544fb2fe176c",
@@ -1106,7 +1142,8 @@
       },
       "explanation": "Within 10 km of Saindak, cloud-masked Sentinel-2 NDVI averages 0.041 with 0.1% vegetated area (NDVI > 0.2), indicating predominantly bare ground, which provides favorable exposure for surface mineral indices. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:26:00.659505+00:00"
+      "created_at": "2026-12-09T20:26:00.659505+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "740c3dc9-33c7-4fe8-9df8-8c284413bfdf",
@@ -1136,7 +1173,8 @@
       },
       "explanation": "Within 10 km of Saindak, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.05 (max 2.23), at the 71.9th regional percentile (moderate hydroxyl/clay signal near the regional background). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:25:44.495981+00:00"
+      "created_at": "2026-12-09T20:25:44.495981+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "47c6ed6e-7800-4ef5-bc7e-9932450698e7",
@@ -1166,7 +1204,8 @@
       },
       "explanation": "Within 10 km of Saindak, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.53 (max 3.04), placing it at the 45.3th regional percentile (moderate ferric iron-oxide response near the regional background). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:25:16.431033+00:00"
+      "created_at": "2026-12-09T20:25:16.431033+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "0d720acf-6fc7-43fe-9897-12ca917bee3e",
@@ -1196,7 +1235,8 @@
       },
       "explanation": "Within 10 km of Saindak, SRTM 30 m elevation averages 961.9 m (peaking at 1426.0 m) with an average slope of 5.6 degrees, indicating moderately sloped terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:24:51.263751+00:00"
+      "created_at": "2026-12-09T20:24:51.263751+00:00",
+      "locality_id": null
     }
   },
   "PK001": {
@@ -1227,7 +1267,8 @@
       },
       "explanation": "Within 10 km of Reko Diq, the combined Sentinel-2 iron-oxide and clay-alteration signal has a regional z-score of +0.08 (61.2th regional percentile), indicating values close to the regional background. Spectral contrast can also reflect lithology, soil moisture, vegetation, or snow rather than mineralization. This is screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:23:11.978974+00:00"
+      "created_at": "2026-12-09T20:23:11.978974+00:00",
+      "locality_id": null
     },
     "ndvi": {
       "analysis_id": "9f4ad5cf-3c28-443a-abab-b882188bdd27",
@@ -1256,7 +1297,8 @@
       },
       "explanation": "Within 10 km of Reko Diq, cloud-masked Sentinel-2 NDVI averages 0.044 with 0.0% vegetated area (NDVI > 0.2), indicating predominantly bare ground, which provides favorable exposure for surface mineral indices. This is satellite screening information, not a ground land-cover or resource survey.",
       "cached": true,
-      "created_at": "2026-12-09T20:22:30.875244+00:00"
+      "created_at": "2026-12-09T20:22:30.875244+00:00",
+      "locality_id": null
     },
     "clay_alteration": {
       "analysis_id": "e0bcbbad-7cb6-4eb8-b1c7-ef791be9a5e4",
@@ -1286,7 +1328,8 @@
       },
       "explanation": "Within 10 km of Reko Diq, the cloud-masked Sentinel-2 SWIR clay alteration ratio (B11/B12) averages 1.03 (max 1.42), at the 85.1th regional percentile (elevated hydroxyl/clay alteration signal relative to the surrounding region). Sentinel-2 20 m SWIR bands cannot distinguish specific clay species from carbonates and work best on bare, dry ground; dense vegetation or snow reduces reliability. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:22:00.409427+00:00"
+      "created_at": "2026-12-09T20:22:00.409427+00:00",
+      "locality_id": null
     },
     "iron_oxide": {
       "analysis_id": "99079e3c-879d-4209-b6ea-f2447a59bd0d",
@@ -1316,7 +1359,8 @@
       },
       "explanation": "Within 10 km of Reko Diq, the cloud-masked Sentinel-2 iron-oxide ratio (B4/B2) averages 1.65 (max 2.35), placing it at the 56.2th regional percentile (moderate ferric iron-oxide response near the regional background). This index highlights weathered ferric iron staining best on bare, dry rock; vegetation, snow, or soil cover can mask or distort surface mineral signals. This is satellite screening information, not a resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:21:24.459385+00:00"
+      "created_at": "2026-12-09T20:21:24.459385+00:00",
+      "locality_id": null
     },
     "terrain": {
       "analysis_id": "539d3386-d019-4372-8050-707e7d9b1018",
@@ -1346,7 +1390,8 @@
       },
       "explanation": "Within 10 km of Reko Diq, SRTM 30 m elevation averages 933.3 m (peaking at 1177.0 m) with an average slope of 3.7 degrees, indicating relatively gentle terrain. This is satellite-derived screening information and not a ground topographic survey or resource estimate.",
       "cached": true,
-      "created_at": "2026-12-09T20:20:43.316616+00:00"
+      "created_at": "2026-12-09T20:20:43.316616+00:00",
+      "locality_id": null
     }
   }
 }

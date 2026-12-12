@@ -6,28 +6,28 @@ interface HealthIndicatorProps {
   dataMode: DataMode;
 }
 
+const CHECK_LABELS: Record<string, string> = {
+  database: 'Database',
+  earth_engine: 'Earth Engine',
+  llm: 'AI model',
+  overlay_storage: 'Overlay storage',
+};
+
 export function HealthIndicator({ health, dataMode }: HealthIndicatorProps) {
   const isLiveOnline = dataMode === 'live' && health?.online === true;
+  const message = health?.message ?? (dataMode === 'offline' ? 'Offline demo data' : 'Checking...');
+  const details = Object.entries(health?.checks ?? {})
+    .map(([key, value]) => `${CHECK_LABELS[key] ?? key}: ${value.replace('_', ' ')}`)
+    .join('\n');
 
   return (
-    <span
+    <div
       data-testid="health-indicator"
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${
-        isLiveOnline
-          ? 'border-[#48A85A]/45 bg-[#3E9B56]/20 text-emerald-200'
-          : 'border-amber-400/35 bg-amber-500/15 text-amber-200'
-      }`}
+      title={details || undefined}
+      className="inline-flex items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-ink-700"
     >
-      <span
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-          isLiveOnline
-            ? 'bg-[#5DC075] shadow-[0_0_8px_#5DC075]'
-            : 'bg-amber-400 shadow-[0_0_6px_#fbbf24]'
-        }`}
-      />
-      <span className="truncate">
-        {health?.message ?? (dataMode === 'offline' ? 'Offline Demo Mode' : 'Checking...')}
-      </span>
-    </span>
+      <span className={`h-2 w-2 rounded-full ${isLiveOnline ? 'bg-brand' : 'bg-warn-text'}`} />
+      <span>{message}</span>
+    </div>
   );
 }

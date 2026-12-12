@@ -1,0 +1,49 @@
+{
+  "PK005": [
+    {
+      "id": "MB001",
+      "site_id": "PK005",
+      "name": "Sola",
+      "massif": "Jang Tor Ghar",
+      "locality_type": "Chromite mine area",
+      "lat": 30.734367,
+      "lon": 67.812117,
+      "location_precision": "area",
+      "geological_summary": "Published photograph identifies chromite mines in the Sola area.",
+      "source_name": "Kakar et al. (2013)",
+      "source_url": "https://nja.pastic.gov.pk/journals/index.php/JHES/article/view/47383",
+      "confidence": "Source-reported field-photo location",
+      "limitations": "Not a surveyed deposit boundary; coordinate datum and positional accuracy require confirmation."
+    },
+    {
+      "id": "MB002",
+      "site_id": "PK005",
+      "name": "South of Nisai",
+      "massif": "Saplai Tor Ghar",
+      "locality_type": "Chromite-bearing transition-zone field locality",
+      "lat": 30.749233,
+      "lon": 68.07865,
+      "location_precision": "area",
+      "geological_summary": "Published photograph and caption identify chromite mines in dunite with dolerite dykes in the Nisai area.",
+      "source_name": "Kakar et al. (2013)",
+      "source_url": "https://nja.pastic.gov.pk/journals/index.php/JHES/article/view/47383",
+      "confidence": "Source-reported field-photo location",
+      "limitations": "Photograph location, not a surveyed deposit boundary; coordinate datum and positional accuracy require confirmation."
+    },
+    {
+      "id": "MB003",
+      "site_id": "PK005",
+      "name": "Bunglay and Kharara Teza",
+      "massif": "Saplai Tor Ghar",
+      "locality_type": "Transition-zone field locality",
+      "lat": 30.725867,
+      "lon": 68.0163,
+      "location_precision": "area",
+      "geological_summary": "Published photograph documents a thick section of the transition zone.",
+      "source_name": "Kakar et al. (2013)",
+      "source_url": "https://nja.pastic.gov.pk/journals/index.php/JHES/article/view/47383",
+      "confidence": "Source-reported field-photo location",
+      "limitations": "Not independently established as a chromite mine coordinate or surveyed deposit boundary."
+    }
+  ]
+}
