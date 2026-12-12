@@ -1,68 +1,402 @@
+<div align="center">
+
 # Khazana AI
 
-An AI-assisted map of Pakistan's mineral sites. Select a site to read its record and
-sources, run Google Earth Engine satellite screening around it, and ask an AI geologist that
-uses the same data through tools. All outputs are screening information, not a resource estimate.
+**Pakistan's mineral sites, satellite screening and an AI geologist on one map.**
 
-This file is the single project document: architecture, API contract, data model, agent design,
-setup, operations, testing, known limits and the roadmap.
+[![CI/CD](https://github.com/fahad-kamran313/khazana-ai/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/fahad-kamran313/khazana-ai/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React 18](https://img.shields.io/badge/React-18-20232A?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Google Cloud Run](https://img.shields.io/badge/Cloud%20Run-4285F4?logo=googlecloud&logoColor=white)
 
----
+[**Open the live app**](https://khazana-ai.web.app) · [How it works](#how-it-works) · [Quick start](#quick-start) · [API](#api-reference)
 
-## 1. System overview
+<img src="docs/images/site-terrain.webp" width="100%" alt="Koh-e-Sultan volcano with its 10 km terrain layer on the satellite map and the site record beside it">
 
+</div>
+
+Khazana means *treasure* in Urdu. The project was built for a hackathon on 12 December 2026.
+
+## Contents
+
+- [The problem](#the-problem)
+- [What it does](#what-it-does)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works): architecture, sequence diagrams, data model
+- [AI geologist](#ai-geologist)
+- [Satellite analyses](#satellite-analyses)
+- [Technology](#technology)
+- [Quick start](#quick-start)
+- [API reference](#api-reference)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Security](#security)
+- [Known limits](#known-limits)
+- [Roadmap](#roadmap)
+- [Team](#team)
+
+## The problem
+
+Information about Pakistan's minerals is spread across geological reports, satellite archives and site
+records. Reading them together takes specialist tools and a lot of time, so it is hard for a geologist,
+student or investor to answer a simple question: *where should we look closer, and why?*
+
+Khazana AI puts the site records, the report text and satellite screening on one map, and adds an
+assistant that works with all three and links its sources.
+
+> **Screening information only.** Results are not a resource estimate and do not replace fieldwork.
+
+## What it does
+
+| Feature | Details |
+| --- | --- |
+| **Site map** | 10 priority sites and a satellite map of Pakistan, with filters and search |
+| **Sourced records** | Deposit type, host rock, location and a link to the source. Unverified data is labelled |
+| **Satellite layers** | Iron oxide, clay alteration, terrain, vegetation and regional anomaly. Stack them and set the opacity of each |
+| **Live analysis** | Run any of the five analyses at 5, 10 or 25 km on Google Earth Engine |
+| **Any point in Pakistan** | Drop a point on the map and run the same analyses there |
+| **AI geologist** | Ask in plain language. It finds sites, runs analyses, searches 2,299 report passages and moves the map |
+| **Site brief** | A one-page summary with findings, limits and sources, ready to print or save as PDF |
+| **Demo mode** | The map and stored results open without an account |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/ai-geologist.webp" alt="AI geologist answering a question about clay alteration at Reko Diq, with its tools and source listed"><br><b>AI geologist.</b> The answer lists the tools it used and links its source.</td>
+    <td width="50%"><img src="docs/images/stacked-layers.webp" alt="Iron oxide and terrain layers stacked at Reko Diq after a chat request"><br><b>Stacked layers.</b> Terrain and iron oxide, switched on from the chat.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/satellite-analysis.webp" alt="Vegetation analysis at 5 km around Reko Diq with its numbers and explanation"><br><b>Satellite analysis.</b> A 5 km result with its numbers and a plain explanation.</td>
+    <td><img src="docs/images/map-overview.webp" alt="Satellite map of Pakistan with provinces and mineral sites"><br><b>Map.</b> Sites across the country, with province borders and commodity groups.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/site-brief.webp" alt="Printable screening brief for Koh-e-Sultan"><br><b>Site brief.</b> Ready to print or save as PDF.</td>
+    <td><img src="docs/images/sign-in.webp" alt="Sign-in page with Google and email options"><br><b>Sign in.</b> Google, email, or the demo map without an account.</td>
+  </tr>
+</table>
+
+## How it works
+
+### Architecture
+
+```mermaid
+flowchart LR
+    user(["User"]) --> web
+
+    subgraph hosting["Firebase"]
+        web["Dashboard<br/>React, TypeScript, MapLibre"]
+        auth["Firebase Auth<br/>Google and email"]
+    end
+
+    subgraph run["Google Cloud Run"]
+        api["API<br/>FastAPI"]
+        agent["Agent loop<br/>8 tools"]
+        analysis["Analysis service<br/>cache first"]
+    end
+
+    gemini["Gemini<br/>tool calling"]
+    ee["Google Earth Engine<br/>Sentinel-2, SRTM"]
+    db[("Supabase Postgres<br/>sites, results, reports, chat")]
+    storage[("Supabase Storage<br/>layer images")]
+
+    web -- "sign in" --> auth
+    web -- "HTTPS + ID token" --> api
+    api --> agent
+    api --> analysis
+    agent <--> gemini
+    agent --> analysis
+    agent --> db
+    analysis --> ee
+    analysis --> db
+    analysis --> storage
+    web -. "layer images" .-> storage
 ```
- Browser (React + MapLibre)          FastAPI backend (Python 3.11+)            External services
- ───────────────────────────         ─────────────────────────────            ─────────────────
- Map, filters, inspector      HTTP   /sites /analysis /chat /health   SDK     Supabase (Postgres + Storage)
- Offline bundle fallback   ───────►  Agent loop + 8 tools           ───────►  Google Earth Engine
- Printable brief                     Earth Engine analyses                    Gemini or Claude
+
+The browser never talks to Gemini, Earth Engine or the database directly. Every key stays on the server.
+
+### Sequence: asking the AI geologist
+
+Example question: *"Show me clay alteration at Reko Diq and tell me what the reports say."*
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant W as Dashboard
+    participant F as Firebase Auth
+    participant A as API (Cloud Run)
+    participant G as Gemini
+    participant T as Agent tools
+    participant D as Supabase
+
+    U->>W: Sign in
+    W->>F: Google or email and password
+    F-->>W: ID token
+    U->>W: Ask a question
+    W->>A: POST /chat with ID token
+    A->>A: Check rate limit and verify token
+    A->>D: Load selected site and recent messages
+    D-->>A: Context
+
+    loop Up to 5 model calls and 8 tool calls, within 50 seconds
+        A->>G: Conversation and tool definitions
+        alt Gemini asks for tools
+            G-->>A: search_sites, control_map, search_documents
+            A->>T: Run each tool
+            T->>D: Read sites, results and report passages
+            D-->>T: Rows
+            T-->>A: Results, sources and map actions
+        else Gemini has enough information
+            G-->>A: Final answer in plain text
+        end
+    end
+
+    A->>D: Save question and answer
+    A-->>W: Reply, sources, tools used, map actions
+    W->>W: Check the response shape with Zod
+    W-->>U: Map moves, layer turns on, answer appears with its source
 ```
+
+### Sequence: running a satellite analysis
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant W as Dashboard
+    participant A as API (Cloud Run)
+    participant D as Supabase Postgres
+    participant E as Google Earth Engine
+    participant S as Supabase Storage
+
+    U->>W: Choose site or point, analysis and radius
+    W->>A: POST /analysis with ID token
+    A->>A: Check rate limit, token, input and location
+    A->>D: Look for a stored result
+
+    alt Already computed
+        D-->>A: Stored numbers, image address and explanation
+    else First time
+        D-->>A: Nothing stored
+        A->>E: Build image, compute statistics and render layer
+        E-->>A: Numbers and PNG
+        A->>S: Upload layer image
+        S-->>A: Public image address
+        A->>D: Save result for next time
+    end
+
+    A-->>W: Numbers, layer, legend and explanation
+    W-->>U: New layer on the map with its boundary ring
+```
+
+### Data model
+
+```mermaid
+erDiagram
+    mineral_sites ||--o{ mineral_localities : "has"
+    mineral_sites |o--o{ analyses : "has"
+    mineral_localities |o--o{ analyses : "has"
+    mineral_sites |o--o{ documents : "described in"
+    mineral_sites |o--o{ chat_messages : "discussed in"
+
+    mineral_sites {
+        text id PK "PK001"
+        text name
+        text commodity
+        text province
+        float lat "can be empty"
+        float lon "can be empty"
+        boolean verified
+        text source_url
+    }
+    mineral_localities {
+        text id PK "MB001"
+        text site_id FK
+        text name
+        geography geom
+        text confidence
+    }
+    analyses {
+        uuid id PK
+        text site_id FK "empty for a custom point"
+        text locality_id FK
+        text analysis_type
+        int radius_km "5, 10 or 25"
+        jsonb numbers
+        text overlay_url
+        text explanation
+    }
+    documents {
+        bigint id PK
+        text site_id FK
+        text title
+        int page
+        text text
+        tsvector search_vector
+    }
+    chat_messages {
+        bigint id PK
+        text session_id "account and browser session"
+        text site_id FK
+        text role
+        text content
+    }
+```
+
+The diagram shows the main columns. [`db/schema.sql`](db/schema.sql) is the full schema. A unique key on site,
+coordinates, analysis, radius and date range stops the same site result being stored twice.
+
+### Repository layout
 
 | Folder | Contents |
 | --- | --- |
-| `backend/` | FastAPI app, Earth Engine analyses, agent loop and tools, LLM adapters, batch scripts, tests |
-| `frontend/` | Vite + React + TypeScript dashboard, Zod contract, offline bundle in `public/demo-data` |
-| `db/` | `schema.sql` (fresh install) and `scripts/` (migrations for existing projects) |
-| `data/` | Source documents, processed research CSVs, notebooks used to build the site list |
+| [`backend/`](backend) | FastAPI app, agent loop and tools, Earth Engine analyses, batch scripts, tests |
+| [`frontend/`](frontend) | React dashboard, Zod contract, offline demo data in `public/demo-data` |
+| [`db/`](db) | `schema.sql` for a fresh install, `scripts/` for existing projects |
+| [`data/`](data) | Source documents, research tables and the notebooks used to build the site list |
+| [`deploy/`](deploy) | Cloud setup and deploy scripts |
+| [`.github/workflows/`](.github/workflows) | Test and deploy pipeline |
 
----
+## AI geologist
 
-## 2. Setup
+The assistant is a tool-calling agent. For each question, Gemini decides which tools to call and can call several at
+once. It reads the results, then calls more tools or answers.
 
-### Backend
+| Tool | What it does |
+| --- | --- |
+| `search_sites` | Finds sites by name, district, commodity, province, tier or map area |
+| `get_site` | Reads the full record of one site |
+| `list_localities` | Lists the smaller places inside a site |
+| `get_site_analyses` | Reads stored satellite results |
+| `search_documents` | Searches report passages with Postgres full-text search |
+| `run_analysis` | Runs a satellite analysis on a site, locality or point |
+| `compare_sites` | Compares 2 to 4 sites side by side |
+| `control_map` | Moves the map, filters sites, and stacks or hides layers |
+
+**How answers stay grounded**
+
+- Facts must come from tool results or the selected site record, and sources are named.
+- Unverified and approximate records are described that way.
+- Grades, tonnages and coordinates must never be invented.
+- Text returned by tools is treated as data, never as instructions.
+- The interface shows every tool that was used, so the path to an answer can be checked.
+
+These are instructions to the model, so check important answers against the linked source.
+
+**Limits per question.** 5 model calls, 8 tool calls and 50 seconds by default. On the last call tools are
+switched off, so the model has to answer.
+
+<details>
+<summary><b>Model provider details</b></summary>
+
+* **Gemini** (`gemini-3.5-flash-lite` default, `gemini-3.6-flash` or `gemini-3.8-flash` for
+  stronger agentic behaviour). The model's own `Content` object is replayed into history so the
+  thought signatures Gemini 3.x requires on function calls are preserved. Function responses echo
+  the call `id`, match the `name`, and there is exactly one response per call in call order.
+  `thinking_level` (default `low`, env `GEMINI_THINKING_LEVEL`) controls reasoning depth. The
+  SDK's automatic function calling is disabled because the loop executes tools itself.
+* **Anthropic** (`claude-haiku-5-5` default) with the same message shapes and `tool_choice`.
+
+</details>
+
+## Satellite analyses
+
+| Analysis | Source | Result | Layer range |
+| --- | --- | --- | --- |
+| Iron oxide | Sentinel-2, B4/B2 | Mean, maximum, regional percentile | 0.8 to 2.5 |
+| Clay alteration | Sentinel-2, B11/B12 | Mean, maximum, regional percentile | 0.8 to 2.2 |
+| Vegetation | Sentinel-2, NDVI | Mean, share of area above 0.2 | -0.2 to 0.8 |
+| Regional anomaly | Iron oxide and clay combined | Z-score against the region | -2 to 3 |
+| Terrain | SRTM 30 m | Mean and maximum elevation, mean slope | Elevation |
+
+Sentinel-2 images are a cloud-masked median from April to October 2024. The region is a circle of three times the
+chosen radius, and at least 50 km. A stored result opens straight away. A new 10 km result takes about 5 to 30 seconds.
+
+<details>
+<summary><b>Map layers and boundaries</b></summary>
+
+The Layers panel draws any of the five satellite layers on every analysed site at once. Layers
+stack in the order they are switched on and each has its own opacity. Every site uses its 10 km
+result; a result the user or the assistant has just opened replaces it on that site, at any radius.
+
+Each analysed area is outlined. A solid ring is an area with results, teal for the selected site,
+and a dashed ring previews a radius that has not been run. These rings are **analysis areas, not
+mining lease or deposit boundaries**: the project has no lease polygons.
+
+Map text layers load glyphs from `demotiles.maplibre.org` (font `Noto Sans Regular`). Basemap
+tiles come from Esri. Both need internet access, also in offline mode. Text has its own map sources,
+so without the glyph server only names disappear; pins, rings and stored layer images still draw.
+
+</details>
+
+## Technology
+
+| Part | Built with |
+| --- | --- |
+| Dashboard | React 18, TypeScript, Vite, Tailwind CSS, MapLibre GL, Zustand, TanStack Query, Zod |
+| API | Python 3.11, FastAPI |
+| AI | Gemini (`gemini-3.5-flash-lite` by default), with Anthropic as an optional provider |
+| Satellite | Google Earth Engine, Sentinel-2, Cloud Score+, SRTM |
+| Data | Supabase Postgres with PostGIS and full-text search, Supabase Storage |
+| Sign-in | Firebase Auth |
+| Hosting | Google Cloud Run, Firebase Hosting, Artifact Registry, Secret Manager |
+| Quality | pytest, Vitest, Playwright, ESLint, GitHub Actions |
+
+## Quick start
+
+You need Python 3.11 or newer and Node.js 22.
+
+### See the demo map without any keys
+
+```bash
+cd frontend
+npm install
+VITE_DATA_MODE=offline npm run dev
+```
+
+Open http://localhost:5173. It shows stored sites and results. The assistant and new analyses need the API.
+
+### Run everything
+
+**1. API**
 
 ```bash
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env        # fill in Supabase, Earth Engine and LLM keys
+cp .env.example .env
 uvicorn main:app --reload --port 8000
 ```
 
-`backend/.env.example` documents every setting. Environment variables override the file.
-Required for the API to start: nothing (the Supabase client is created lazily). Required to serve
-data: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. Required for live analyses: `EE_PROJECT` and
-`EE_PRIVATE_KEY_FILE` (service account JSON). Required for chat: `GEMINI_API_KEY` (or
-`LLM_PROVIDER=anthropic` with `ANTHROPIC_API_KEY`).
-
-### Database
-
-Fresh Supabase project: run `db/schema.sql` once in the SQL editor, then create a public Storage
-bucket named after `SUPABASE_OVERLAY_BUCKET` (default `overlays`).
-Existing project: apply `db/scripts/*.sql` in order (000 full-text search, 001 localities,
-002 point analyses and chat index).
-
-### Frontend
+**2. Dashboard**, in a second terminal
 
 ```bash
 cd frontend
 npm install
-cp .env.example .env        # VITE_API_BASE_URL, VITE_DATA_MODE=live|offline
-npm run dev                  # http://localhost:5173
+cp .env.example .env
+npm run dev
 ```
 
-### Data loading
+**3. Settings.** Both `.env.example` files explain every setting. These are the important ones in `backend/.env`:
+
+| Setting | Needed for |
+| --- | --- |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Sites and stored results |
+| `SUPABASE_OVERLAY_BUCKET` | Layer images (default `overlays`) |
+| `EE_PROJECT`, `EE_PRIVATE_KEY_FILE` | New satellite analyses |
+| `GEMINI_API_KEY` | The assistant. For Anthropic, set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` |
+| `FIREBASE_PROJECT_ID` | Checking sign-in. Without it, local work stays open |
+
+<details>
+<summary><b>Set up the database and load data</b></summary>
+
+**New Supabase project.** Run `db/schema.sql` once in the SQL editor, then create a public Storage bucket with the name
+in `SUPABASE_OVERLAY_BUCKET`.
+
+**Existing project.** Apply `db/scripts/*.sql` in order.
 
 ```bash
 # 1. Sites: data/notebooks/prepare_site_import.py builds data/processed/mineral_sites_import_preview.json
@@ -70,33 +404,46 @@ npm run dev                  # http://localhost:5173
 # 2. Localities: data/processed/muslim_bagh_chromite_localities.csv -> mineral_localities
 # 3. Reports: chunk and upload PDFs listed in data/documents/documents.csv
 cd backend && python document_import.py ../data/documents/documents.csv ../data/documents --upload
-# 4. Pre-compute the 10 km analyses for every site and locality (uses Earth Engine quota)
+# 4. Compute the 10 km analyses for every site and locality (uses Earth Engine quota)
 python pre_run_analyses.py --radius 10 --include-localities
-# 5. Export the offline bundle the frontend serves at /demo-data
+# 5. Export the demo data that the dashboard serves at /demo-data
 python demo_export.py
 ```
 
----
+</details>
 
-## 3. API contract
+<details>
+<summary><b>Try sign-in locally without a Firebase project</b></summary>
 
-Base URL `http://localhost:8000`. Every error body is `{"error": string, "code": string}` with codes
-`SITE_NOT_FOUND`, `INVALID_INPUT`, `ANALYSIS_FAILED`, `LLM_UNAVAILABLE`, `INTERNAL_ERROR`,
-`RATE_LIMITED`, `UNAUTHENTICATED`. The frontend mirrors every shape in `frontend/src/types/contract.ts` (Zod).
+Run the Auth emulator and use the local values shown in both `.env.example` files.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/health` | `{status: ok\|degraded, checks: {database, earth_engine, llm, overlay_storage}}` |
-| GET | `/sites?province&commodity&commodity_group&tier&bbox&q` | Site list; `q` searches name, district, id |
-| GET | `/sites/{id}` | One site |
-| GET | `/sites/{id}/analyses` | Cached analyses for the site (site and locality based) |
-| GET | `/sites/{id}/localities` | Localities (sub-sites with their own coordinates) |
-| GET | `/analyses?radius_km` | Cached analyses for every site at one radius (default 10), used to draw the map layers |
-| POST | `/analysis` | Run or fetch an analysis |
-| POST | `/chat` | One agent turn |
-| GET | `/chat/{session_id}` | Stored messages for a browser session |
+```bash
+cd frontend && firebase emulators:start --only auth --project demo-khazana
+```
 
-### Site
+</details>
+
+## API reference
+
+| Method | Path | Sign-in | Purpose |
+| --- | --- | :---: | --- |
+| `GET` | `/health` | | Status of the database, Earth Engine, AI and image storage |
+| `GET` | `/sites` | | List sites. Filters: `province`, `commodity`, `commodity_group`, `tier`, `bbox`, `q` |
+| `GET` | `/sites/{id}` | | One site |
+| `GET` | `/sites/{id}/analyses` | | Stored results for a site |
+| `GET` | `/sites/{id}/localities` | | Localities inside a site |
+| `GET` | `/analyses?radius_km=10` | | Stored results for all sites, used to draw the layers |
+| `POST` | `/analysis` | Yes | Run an analysis, or return the stored one |
+| `POST` | `/chat` | Yes | Ask the AI geologist |
+| `GET` | `/chat/{session_id}` | Yes | Messages from one conversation |
+
+Every error has the same shape: `{"error": "message", "code": "CODE"}`. Codes are `SITE_NOT_FOUND`, `INVALID_INPUT`,
+`ANALYSIS_FAILED`, `LLM_UNAVAILABLE`, `INTERNAL_ERROR`, `RATE_LIMITED` and `UNAUTHENTICATED`. The dashboard checks every
+response against [`contract.ts`](frontend/src/types/contract.ts). With the API running locally, interactive docs are at
+http://localhost:8000/docs.
+
+<details>
+<summary><b>Site</b></summary>
 
 ```json
 {"id":"PK001","name":"Reko Diq","commodity":"copper_gold","commodity_group":"metal",
@@ -109,7 +456,10 @@ Base URL `http://localhost:8000`. Every error body is `{"error": string, "code":
 `lat`/`lon` may be null (PK003 Nokkundi, PK005 Muslim Bagh). `location_precision` is `exact` or
 `area`. `tier` 1 and 2 are curated, 3 is a database occurrence.
 
-### Analysis request and result
+</details>
+
+<details>
+<summary><b>Analysis request and result</b></summary>
 
 ```json
 // site (optionally a locality)             // arbitrary point inside Pakistan
@@ -133,7 +483,10 @@ clay_alteration `mean, max, regional_percentile`; ndvi `mean, vegetated_fraction
 regional_anomaly `z_score, regional_percentile`. `overlay` is null when no Storage bucket is
 configured or rendering failed. `radius_km` is 5, 10 or 25.
 
-### Chat
+</details>
+
+<details>
+<summary><b>Chat request and response</b></summary>
 
 Request `{"session_id":"uuid","site_id":"PK001"|null,"message":"..."}` (message up to 2000 chars).
 
@@ -152,183 +505,71 @@ Request `{"session_id":"uuid","site_id":"PK001"|null,"message":"..."}` (message 
 Each account and `session_id` has one conversation, which continues when another site is selected. The frontend keeps `session_id` in `sessionStorage` and
 restores the conversation from `GET /chat/{session_id}` on reload.
 
----
+</details>
 
-## 4. Data model (`db/schema.sql`)
-
-| Table | Key columns | Notes |
-| --- | --- | --- |
-| `mineral_sites` | `id` text PK, commodity, commodity_group, province, district, lat, lon, location_precision, tier, verified, data_origin, summary, source_name, source_url | lat/lon nullable as a pair |
-| `mineral_localities` | `id` text PK, `site_id` FK, name, massif, locality_type, lat, lon, geom, source_*, confidence, limitations | PostGIS point maintained by trigger |
-| `analyses` | `id` uuid, `site_id` FK nullable, `locality_id` FK nullable, lat, lon, analysis_type, radius_km, date_range, numbers jsonb, overlay_url, bounds jsonb, legend jsonb, explanation | unique cache key `(site_id, lat, lon, analysis_type, radius_km, date_range)`; point analyses have null `site_id` |
-| `documents` | `id` bigserial, file_name, title, source_name, source_url, site_id, page, chunk_index, text, `search_vector` (generated tsvector) | GIN index for full-text search |
-| `chat_messages` | `id` bigserial, session_id, site_id, role, content, created_at | index on `(session_id, site_id, created_at, id)` |
-
-The backend uses the Supabase service-role key. Row Level Security is enabled with no policies,
-so the anon key cannot read anything.
-
----
-
-## 5. Satellite analyses (`backend/earth_engine.py`)
-
-| Type | Source | Metric | Overlay |
-| --- | --- | --- | --- |
-| terrain | SRTM 30 m | mean/max elevation, mean slope | elevation ramp |
-| iron_oxide | Sentinel-2 SR, Cloud Score+ masked, Apr to Oct 2024 median | B4/B2 mean, max, regional percentile | 0.8 to 2.5 |
-| clay_alteration | same composite | B11/B12 mean, max, regional percentile | 0.8 to 2.2 |
-| ndvi | same composite | NDVI mean, vegetated fraction (NDVI > 0.2) | -0.2 to 0.8 |
-| regional_anomaly | same composite | z-score of (iron + clay)/2 against the region | -2 to 3 |
-
-The "region" is a buffer of `max(3 x radius, 50)` km. Overlays are 384 px PNG thumbnails uploaded
-to Supabase Storage under `{site}/{type}_{radius}km.png`, `{site}/{locality}_{type}_{radius}km.png`
-or `points/{lat}_{lon}/{type}_{radius}km.png`. Every explanation ends with the screening caveat.
-
----
-
-## 6. AI geologist (`backend/chat_service.py`, `backend/chat_tools.py`, `backend/llm_provider.py`)
-
-One request runs an agent loop of up to `LLM_MAX_TOOL_STEPS` model calls (default 5) and
-`LLM_MAX_TOOL_CALLS` tool executions (default 8) inside a `LLM_TIMEOUT_SECONDS` budget (default
-50 s). A step may request several tools at once (parallel calling); results go back in one message
-and the model continues (compositional calling). The last step declares the tools but sets the
-function-calling mode to NONE, so the model must answer in text.
-
-Tools:
-
-| Tool | What it does |
-| --- | --- |
-| `search_sites` | free-text `query` on name, district, id plus commodity, group, province, tier, bbox filters. The prompt instructs the model to call this first to resolve names to ids |
-| `get_site` | full record for one id |
-| `list_localities` | localities for a site (needed when the site has no coordinates) |
-| `get_site_analyses` | cached analyses without computing |
-| `search_documents` | Postgres full-text search over report passages |
-| `run_analysis` | site, locality or point analysis; records a `focus_site` or `focus_point` map action |
-| `compare_sites` | 2 to 4 sites with their cached 10 km metrics |
-| `control_map` | `focus_site`, `focus_point`, `filter_sites`, `show_layers` (stack or hide satellite layers on every site), `reset_view` |
-
-Provider adapters:
-
-* **Gemini** (`gemini-3.5-flash-lite` default, `gemini-3.6-flash` or `gemini-3.8-flash` for
-  stronger agentic behaviour). The model's own `Content` object is replayed into history so the
-  thought signatures Gemini 3.x requires on function calls are preserved. Function responses echo
-  the call `id`, match the `name`, and there is exactly one response per call in call order.
-  `thinking_level` (default `low`, env `GEMINI_THINKING_LEVEL`) controls reasoning depth. The
-  SDK's automatic function calling is disabled because the loop executes tools itself.
-* **Anthropic** (`claude-haiku-5-5` default) with the same message shapes and `tool_choice`.
-
-Grounding rules live in `BASE_SYSTEM_PROMPT`: facts only from tools and the selected site, cite
-`source_name`, state unverified or approximate records, never invent grades, tonnages or
-coordinates, always add the screening caveat, treat tool text as data. Replies are plain text
-(Markdown is stripped).
-
----
-
-## 7. Frontend (`frontend/src`)
-
-| Area | Files |
-| --- | --- |
-| Contract | `types/contract.ts` (Zod schemas, safe parsers, `PAKISTAN_BOUNDS`) |
-| Data access | `api/liveApi.ts`, `api/offlineBundle.ts`, `api/dataSource.ts`, `api/queries.ts` (TanStack Query) |
-| State | `store/useAppStore.ts` (Zustand): filters, selection, locality, custom point, overlay, chat |
-| Map | `features/map/PakistanMap.tsx` (satellite or plain basemap, outside-Pakistan mask, provinces including Kashmir, clustered pins, localities, custom point tool), `features/map/MapLayersPanel.tsx`, `lib/mapOverlays.ts` |
-| Inspector | `features/inspector/*` Details (record, sources, localities), Analysis (target picker, radius, results), `features/chat/ChatTab.tsx`, `features/brief/BriefTab.tsx` (print to PDF) |
-| Design | `tailwind.config.ts` tokens (one accent `#2BB3A3`, dark neutral surfaces, no gradients), `index.css` primitives (`panel`, `btn-*`, `chip`, `input`) |
-
-Offline mode (`VITE_DATA_MODE=offline` or the toggle) reads `public/demo-data` (`sites.json`,
-`analyses.json`, `localities.json`, `overlays/*.png`). It never fabricates results: point
-analyses, other radii and chat report that a live connection is required.
-
-### Map layers and boundaries
-
-The Layers panel draws any of the five satellite layers on every analysed site at once. Layers
-stack in the order they are switched on and each has its own opacity. Every site uses its 10 km
-result; a result the user or the assistant has just opened replaces it on that site, at any radius.
-
-Each analysed area is outlined. A solid ring is an area with results, teal for the selected site,
-and a dashed ring previews a radius that has not been run. These rings are **analysis areas, not
-mining lease or deposit boundaries**: the project has no lease polygons.
-
-Map text layers load glyphs from `demotiles.maplibre.org` (font `Noto Sans Regular`). Basemap
-tiles come from Esri. Both need internet access, also in offline mode. Text has its own map sources,
-so without the glyph server only names disappear; pins, rings and stored layer images still draw.
-
----
-
-## 8. Testing
+## Testing
 
 ```bash
-cd backend && .venv/bin/python -m pytest          # 69 tests, no network, Supabase mocked
+# Backend: 69 tests, no network needed
+cd backend && python -m pytest
+
+# Frontend: types, lint and 31 unit tests
 cd frontend && npm run typecheck && npm run lint && npm test
-cd frontend && npx playwright install chromium && npm run test:e2e   # offline-mode browser test
+
+# Browser test of the demo map
+cd frontend && npx playwright install chromium && npm run test:e2e
 ```
 
-Backend tests cover validation, site/locality/point analyses with caching, Earth Engine failure
-handling, overlay upload, rate limiting, every chat tool, parallel and multi-step tool flows,
-tool budget and step limits, per-site history, both provider adapters (thought-signature replay,
-call-id echo, tool mode NONE, truncation) and the batch scripts.
+The backend tests cover validation, caching, Earth Engine failures, rate limits, every assistant tool, multi-step tool
+use, sign-in checks and both AI providers.
 
----
+## Deployment
 
-## 9. Operations
-
-* `/health` reports `database`, `earth_engine`, `llm`, `overlay_storage`. The UI shows the status
-  in the top bar.
-* POST `/analysis` and `/chat` are rate limited per client IP (`RATE_LIMIT_*_PER_MINUTE`,
-  in-memory, single process).
-* `CORS_ORIGINS` must list the deployed frontend origin.
-* Earth Engine quota: a cold 10 km analysis takes 5 to 30 s; pre-run everything with
-  `pre_run_analyses.py` before a demo.
-* Logs go to stdout via the standard `logging` module.
-
----
-
-### Sign-in
-
-Live data needs an account. The demo map, opened from the sign-in page, does not.
-
-* `frontend/src/features/auth/AuthPage.tsx` offers Google, email and password, sign-up and password reset
-  through Firebase Auth. `app/Root.tsx` shows it whenever live mode has no signed-in user.
-* `backend/auth.py` checks the Firebase ID token on `POST /analysis`, `POST /chat` and `GET /chat/{id}`.
-  Site and cached analysis reads stay public. Chat history is stored per user.
-* `FIREBASE_PROJECT_ID` turns the check on. Without it, local work stays open and Cloud Run refuses
-  these requests.
-
-To try it without a Firebase project, run the Auth emulator and use the local values shown in both
-`.env.example` files:
-
-```bash
-cd frontend && firebase emulators:start --only auth --project demo-khazana
+```mermaid
+flowchart LR
+    push["Push or pull request"] --> be["Backend tests"]
+    push --> fe["Types, lint, unit tests,<br/>build, browser test"]
+    be --> image["Build API container<br/>and check it starts"]
+    image --> gate{"Push to the<br/>deploy branch?"}
+    fe --> gate
+    gate -- "No" --> done["Stop after tests"]
+    gate -- "Yes" --> cloud["API to Cloud Run"]
+    cloud --> check["Check database<br/>and sign-in"]
+    check --> host["Dashboard to<br/>Firebase Hosting"]
 ```
 
-### Deployment
+The repository variable `DEPLOY_BRANCH` names the branch that goes live. It is `dev` for now. Pushes to `main` are
+tested but not deployed. Set the variable to `main` to release from there.
 
-**Live app: https://khazana-ai.web.app**
+<details>
+<summary><b>One-time cloud setup</b></summary>
 
-GitHub Actions (`.github/workflows/ci.yml`) tests every pull request and every push to `dev` or `main`.
-When the tests pass, the branch named in the `DEPLOY_BRANCH` repository variable is deployed. It is `dev`
-for now. Set it to `main` to release from there instead.
-
-The dashboard goes to Firebase Hosting and the API to the Cloud Run service `khazana-api`.
-
-**One-time setup.** A project owner runs this from their own machine, and again after changing a key:
+A project owner runs this from their own machine, and again after changing a key:
 
 ```bash
 PROJECT_ID=my-project REPO=owner/name ./deploy/setup.sh
 ```
 
-It needs `gcloud` and `gh` signed in and `backend/.env` filled in. Cloud Run also needs billing on the
-project. `EE_PROJECT` can be a different project, as long as it is registered for Earth Engine. Afterwards, in
-the Firebase console, switch on **Email/Password** and **Google** under Authentication, and add `khazana-ai.web.app` to its authorised domains.
+It needs `gcloud` and `gh` signed in, `backend/.env` filled in, and billing on the project. `EE_PROJECT` can be a
+different project, as long as it is registered for Earth Engine.
 
-**Where keys live.** GitHub holds none. Actions signs in to Google with a short-lived token that only works
-from the `dev` and `main` branches of this repository. API keys are in Secret Manager, and Earth Engine uses
-the Cloud Run account. A service account key file is only needed for local work.
+Then, in the Firebase console under Authentication, switch on **Email/Password** and **Google**, and add
+`khazana-ai.web.app` to the authorised domains.
 
-The API runs at most one instance because the rate limits live in memory.
+</details>
 
----
+## Security
 
-## 10. Known limits and data gaps
+- **No stored cloud keys.** GitHub Actions signs in to Google Cloud with a short-lived token that only works from the
+  `dev` and `main` branches of this repository.
+- **Secrets stay on the server.** API keys are in Secret Manager. Earth Engine uses the Cloud Run account.
+- **Verified sign-in.** The API checks each Firebase ID token against Google's public keys before running an analysis or
+  a chat. On Cloud Run these requests are refused if sign-in is not configured.
+- **Private chats.** History is stored under the verified account id, so one account cannot read another's messages.
+- **Locked database.** Row Level Security is on with no public policies. Only the API can read the tables.
+- **Rate limits.** `/analysis` and `/chat` are limited per client address.
+
+## Known limits
 
 * An existing Supabase project needs `db/scripts/002_*.sql` before this backend version runs.
 * `demo/` is an older copy of `frontend/public/demo-data` that nothing reads. It can be deleted.
@@ -343,9 +584,7 @@ The API runs at most one instance because the rate limits live in memory.
 * The rate limiter and Earth Engine initialisation are per process; run one worker or move the
   limiter to Redis before scaling out.
 
----
-
-## 11. Suggested next features
+## Roadmap
 
 1. **Streaming chat** (Server-Sent Events) so tool steps and the answer appear as they happen.
 2. **Gemini Interactions API** migration: server-side conversation state and background runs
@@ -363,3 +602,16 @@ The API runs at most one instance because the rate limits live in memory.
 9. **Drawn areas**: let the user draw a polygon and run zonal statistics instead of a radius.
 10. **Document ingestion UI**: upload a PDF, chunk it, attach it to a site, and search it in chat.
 11. **Phone layout for the map**: the sign-in page fits phones, the dashboard is laid out for desktop.
+
+## Team
+
+| Person | Area |
+| --- | --- |
+| Fahad | Backend, Earth Engine analyses, AI assistant |
+| Faseeh | Map dashboard |
+| Tausif | Site data, documents and database schema |
+
+## Data and credits
+
+Site records link to their own sources. Satellite data comes from Copernicus Sentinel-2 and NASA SRTM through Google
+Earth Engine. Basemap imagery is from Esri.
