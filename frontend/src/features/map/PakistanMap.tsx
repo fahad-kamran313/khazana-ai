@@ -51,8 +51,9 @@ const FEATURE_LAYERS = {
   showLabels: ['province-labels', 'site-labels', 'locality-labels'],
 } as const;
 const CLUSTER_OPTIONS = { cluster: true, clusterMaxZoom: 5, clusterRadius: 30 } as const;
-const PAKISTAN_BOUNDS: LngLatBounds = [[60.87, 23.69], [77.84, 37.09]];
-const PAKISTAN_MAX_BOUNDS: LngLatBounds = [[52.0, 18.0], [88.0, 41.5]];
+const PAKISTAN_BOUNDS: LngLatBounds = [[60.87, 23.69], [79.31, 37.08]];
+// Wide enough that the whole country, Kashmir included, can be centred between the side panels.
+const PAKISTAN_MAX_BOUNDS: LngLatBounds = [[36.0, 8.0], [110.0, 50.0]];
 const BRAND = '#2BB3A3';
 const APP_BG = '#0e1116';
 const LABEL_TEXT = 'rgba(255, 255, 255, 0.92)';
@@ -236,7 +237,8 @@ export function PakistanMap({ sites, overlays, boundaries, localities, focusBoun
       const hoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'map-popup' });
       popupRef.current = hoverPopup;
 
-      map.on('load', async () => {
+      // Not 'load': that waits for every satellite tile, which is slow on a weak connection.
+      map.once('style.load', async () => {
        try {
         // Mask everything outside Pakistan.
         try {
@@ -656,7 +658,7 @@ export function PakistanMap({ sites, overlays, boundaries, localities, focusBoun
       {mapInitError ? (
         <div className="flex h-full w-full items-center justify-center p-8 text-center text-sm text-ink-700">{mapInitError}</div>
       ) : (
-        <div ref={containerRef} className="h-full w-full" />
+        <div ref={containerRef} className={`h-full w-full transition-opacity duration-500 ${mapReady ? 'opacity-100' : 'opacity-0'}`} />
       )}
 
       {/* Map controls */}
