@@ -51,7 +51,7 @@ data: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. Required for live analyses: `EE_PRO
 Fresh Supabase project: run `db/schema.sql` once in the SQL editor, then create a public Storage
 bucket named after `SUPABASE_OVERLAY_BUCKET` (default `overlays`).
 Existing project: apply `db/scripts/*.sql` in order (000 full-text search, 001 localities,
-002 point analyses and chat index, 003 chat history per user).
+002 point analyses and chat index).
 
 ### Frontend
 
@@ -149,7 +149,7 @@ Request `{"session_id":"uuid","site_id":"PK001"|null,"message":"..."}` (message 
  "tool_trace":[{"tool":"search_sites","status":"ok","summary":"Found 1 matching sites"}]}
 ```
 
-History is stored per `(user_id, session_id, site_id)`, so each site has its own thread and the global
+History is stored per account, `session_id` and `site_id`, so each site has its own thread and the global
 thread (`site_id` null) is separate. The frontend keeps `session_id` in `sessionStorage` and
 restores threads from `GET /chat/{session_id}` on reload.
 
@@ -258,7 +258,7 @@ so without the glyph server only names disappear; pins, rings and stored layer i
 ## 8. Testing
 
 ```bash
-cd backend && .venv/bin/python -m pytest          # 68 tests, no network, Supabase mocked
+cd backend && .venv/bin/python -m pytest          # 69 tests, no network, Supabase mocked
 cd frontend && npm run typecheck && npm run lint && npm test
 cd frontend && npx playwright install chromium && npm run test:e2e   # offline-mode browser test
 ```
@@ -333,18 +333,14 @@ The API runs at most one instance because the rate limits live in memory.
 
 ## 10. Known limits and data gaps
 
-* The live path (Supabase, Earth Engine, Gemini) is covered by mocked tests only. It has not been run
-  end to end with real keys since the agent and point-analysis changes.
-* An existing Supabase project needs `db/scripts/002_*.sql` and `003_*.sql` before this backend version runs.
+* An existing Supabase project needs `db/scripts/002_*.sql` before this backend version runs.
 * `demo/` is an older copy of `frontend/public/demo-data` that nothing reads. It can be deleted.
 * Only 10 curated sites. The USGS candidate list in `data/processed/usgs_pakistan_candidates.csv`
   is not imported, so tier 3, `data_origin: usgs`, Gilgit-Baltistan and Azad Kashmir have no sites.
 * Every site is `verified: false` and `status: null`; the verification workflow in
   `data/processed/evidence_verification_register.csv` has not been applied to the database.
-* Only one PDF (Saindak, USGS 1972) is in `documents`. The six reports in
-  `data/documents/documents_draft.csv` are listed but the PDFs are not in the repository.
-* PK003 Nokkundi has no coordinates and no localities; the research notes name Pachin Koh and
-  Chigendik as candidates.
+* `documents` holds seven reports. Duddar, Khewra, Thar Block II and Nokkundi have none of their own.
+* PK003 Nokkundi and its two localities, Pachin Koh and Chigendik, have no coordinates yet.
 * Point analyses are computed live only (not pre-run) and are not exported to the offline bundle.
 * The Sentinel-2 window is fixed to April to October 2024.
 * The rate limiter and Earth Engine initialisation are per process; run one worker or move the

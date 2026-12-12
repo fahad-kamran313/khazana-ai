@@ -93,6 +93,7 @@ const MESSAGES: Record<string, string> = {
   'auth/user-disabled': 'This account has been disabled.',
   'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
   'auth/network-request-failed': 'No connection. Check your internet and try again.',
+  'auth/configuration-not-found': 'Sign-in is not switched on for this site yet. You can still open the demo map.',
   'auth/operation-not-allowed': 'This way of signing in is not switched on for this site yet.',
   'auth/unauthorized-domain': 'Google sign-in is not set up for this web address yet.',
 };

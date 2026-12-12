@@ -3,8 +3,8 @@
 One request = one *turn*. A turn runs up to ``max_steps`` model calls. Each call may ask for
 several tools (parallel calling); the results go back in one message and the model continues
 (compositional calling). The final step forbids tools so the model must answer in text.
-History is persisted per ``(user_id, session_id, site_id)`` so each site keeps its own thread
-and nobody can read another account's messages.
+History is persisted per session and site, so each site keeps its own thread. The stored session
+key starts with the account id, so nobody can read another account's messages.
 """
 
 from __future__ import annotations
@@ -96,8 +96,9 @@ def _scope_by_site(query: Any, site_id: str | None) -> Any:
     return query.eq("site_id", site_id) if site_id is not None else query.is_("site_id", "null")
 
 
-def _scope_by_user(query: Any, user_id: str | None) -> Any:
-    return query.eq("user_id", user_id) if user_id is not None else query.is_("user_id", "null")
+def _session_key(session_id: str, user_id: str | None) -> str:
+    """Stored session key. The verified account id comes first, so a client cannot forge it."""
+    return f"{user_id}:{session_id}" if user_id is not None else session_id
 
 
 def load_session_history(
@@ -112,9 +113,9 @@ def load_session_history(
     query = (
         supabase_client.table("chat_messages")
         .select("id,role,content,created_at")
-        .eq("session_id", session_id)
+        .eq("session_id", _session_key(session_id, user_id))
     )
-    query = _scope_by_user(_scope_by_site(query, site_id), user_id)
+    query = _scope_by_site(query, site_id)
     result = query.order("created_at", desc=True).order("id", desc=True).limit(limit).execute()
     rows = list(result.data or [])
     rows.reverse()
@@ -135,13 +136,10 @@ def get_session_messages(
     limit: int = 200,
 ) -> list[dict[str, Any]]:
     """All stored messages for a session across sites, oldest first (for UI hydration)."""
-    query = (
+    result = (
         supabase_client.table("chat_messages")
         .select("id,site_id,role,content,created_at")
-        .eq("session_id", session_id)
-    )
-    result = (
-        _scope_by_user(query, user_id)
+        .eq("session_id", _session_key(session_id, user_id))
         .order("created_at", desc=False)
         .order("id", desc=False)
         .limit(limit)
@@ -169,9 +167,10 @@ def _save_chat_turn(
     user_message: str,
     assistant_reply: str,
 ) -> None:
+    key = _session_key(session_id, user_id)
     rows = [
-        {"user_id": user_id, "session_id": session_id, "site_id": site_id, "role": "user", "content": user_message},
-        {"user_id": user_id, "session_id": session_id, "site_id": site_id, "role": "assistant", "content": assistant_reply},
+        {"session_id": key, "site_id": site_id, "role": "user", "content": user_message},
+        {"session_id": key, "site_id": site_id, "role": "assistant", "content": assistant_reply},
     ]
     supabase_client.table("chat_messages").insert(rows).execute()
 

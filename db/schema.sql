@@ -159,15 +159,14 @@ CREATE INDEX IF NOT EXISTS documents_site_id_idx       ON public.documents (site
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.chat_messages (
     id              BIGSERIAL PRIMARY KEY,                  -- monotonic, used as a tie-breaker in ordering
-    user_id         TEXT,                                   -- Firebase uid, NULL when sign-in is off
-    session_id      TEXT NOT NULL,
+    session_id      TEXT NOT NULL,                          -- '<account id>:<browser session>' when signed in
     site_id         TEXT REFERENCES public.mineral_sites(id) ON DELETE SET NULL,
     role            TEXT NOT NULL CHECK (role IN ('user','assistant')),
     content         TEXT NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS chat_messages_session_idx ON public.chat_messages (user_id, session_id, site_id, created_at, id);
+CREATE INDEX IF NOT EXISTS chat_messages_session_idx ON public.chat_messages (session_id, site_id, created_at, id);
 
 -- -----------------------------------------------------------------------------
 -- Row Level Security

@@ -295,6 +295,12 @@ class ChatToolExecutor:
     # ---- collectors -----------------------------------------------------------------
 
     def record_map_action(self, action: dict[str, Any]) -> None:
+        # A point view would deselect the site, so ignore one that only repeats its analysed spot.
+        if action["type"] == "focus_point" and any(
+            a.get("site_id") and abs(a["lat"] - action["lat"]) < 0.01 and abs(a["lon"] - action["lon"]) < 0.01
+            for a in self.analyses
+        ):
+            return
         if action not in self.map_actions:
             self.map_actions.append(action)
 

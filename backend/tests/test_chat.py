@@ -335,6 +335,28 @@ def test_chat_get_site_analyses_compare_and_control_map(make_db, client, bind_pr
     assert body["analyses"][0]["analysis_id"] == "a-1"
 
 
+def test_chat_keeps_the_site_selected_when_the_agent_also_zooms_to_its_locality(monkeypatch, make_db, client, bind_provider):
+    api = client(make_db(sites=[SITE_MUSLIM_BAGH], localities=[LOCALITY_SOLA]))
+    monkeypatch.setattr(main, "compute_terrain_analysis", lambda **kw: mock_terrain_result())
+    bind_provider(
+        ScriptedLLMProvider(
+            [
+                LLMResponse(
+                    text="",
+                    tool_calls=[
+                        ToolCall(id="1", name="run_analysis", arguments={"site_id": "PK005", "locality_id": "MB001", "analysis_type": "terrain"}),
+                        ToolCall(id="2", name="control_map", arguments={"action": "focus_point", "lat": 30.7344, "lon": 67.8121}),
+                        ToolCall(id="3", name="control_map", arguments={"action": "focus_point", "lat": 29.5, "lon": 63.2}),
+                    ],
+                ),
+                LLMResponse(text="Done. Screening information only."),
+            ]
+        )
+    )
+    actions = chat(api, "s-loc", "PK005", "Terrain here").json()["map_actions"]
+    assert [(a["type"], a.get("site_id") or a["lat"]) for a in actions] == [("focus_site", "PK005"), ("focus_point", 29.5)]
+
+
 def test_chat_show_layers_action_validates_and_deduplicates(make_db, client, bind_provider):
     api = client(make_db(sites=[SITE_REKO_DIQ]))
     provider = bind_provider(
