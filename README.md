@@ -320,8 +320,8 @@ PROJECT_ID=my-project REPO=owner/name ./deploy/setup.sh
 ```
 
 It needs `gcloud` and `gh` signed in and `backend/.env` filled in. Cloud Run also needs billing on the
-project. In the Firebase console, add a web app, create the `<project>-dev` Hosting site, and switch on
-**Email/Password** and **Google** under Authentication. Add `<project>-dev.web.app` to its authorised domains.
+project. `EE_PROJECT` can be a different project, as long as it is registered for Earth Engine. Afterwards, in
+the Firebase console, switch on **Email/Password** and **Google** under Authentication. Add `<project>-dev.web.app` to its authorised domains.
 
 **Where keys live.** GitHub holds none. Actions signs in to Google with a short-lived token that only works
 from the `dev` and `main` branches of this repository. API keys are in Secret Manager, and Earth Engine uses

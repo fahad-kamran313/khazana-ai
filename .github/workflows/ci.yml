@@ -126,6 +126,7 @@ jobs:
         run: ./deploy/backend.sh
         env:
           IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/khazana/api:${{ github.sha }}
+          EE_PROJECT: ${{ vars.EE_PROJECT }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_OVERLAY_BUCKET: ${{ vars.SUPABASE_OVERLAY_BUCKET }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}

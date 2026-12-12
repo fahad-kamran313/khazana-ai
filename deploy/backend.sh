@@ -10,7 +10,7 @@ source "$(dirname "$0")/common.sh"
 : "${SUPABASE_URL:?Set SUPABASE_URL}"
 
 # "@" separates entries because CORS_ORIGINS contains a comma.
-VARS="^@^EE_PROJECT=$PROJECT_ID@FIREBASE_PROJECT_ID=$PROJECT_ID@CORS_ORIGINS=https://$SITE.web.app,https://$SITE.firebaseapp.com"
+VARS="^@^EE_PROJECT=${EE_PROJECT:-$PROJECT_ID}@FIREBASE_PROJECT_ID=$PROJECT_ID@CORS_ORIGINS=https://$SITE.web.app,https://$SITE.firebaseapp.com"
 for key in SUPABASE_URL SUPABASE_OVERLAY_BUCKET LLM_PROVIDER GEMINI_MODEL GEMINI_THINKING_LEVEL ANTHROPIC_MODEL; do
   [ -z "${!key:-}" ] || VARS="$VARS@$key=${!key}"
 done
