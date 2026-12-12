@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
+import config
 import main
 from mock_supabase import MockSupabaseClient
 
@@ -106,9 +109,17 @@ def mock_terrain_result(**kwargs):
 
 
 @pytest.fixture(autouse=True)
-def _reset_rate_limiter(monkeypatch):
-    monkeypatch.setenv("FIREBASE_PROJECT_ID", "")
-    monkeypatch.setenv("FIREBASE_AUTH_EMULATOR_HOST", "")
+def _ignore_local_settings(monkeypatch):
+    """Tests must not see a developer's real keys from backend/.env or the shell."""
+    monkeypatch.setattr(config, "_file_settings", {})
+    for line in (Path(__file__).parent.parent / ".env.example").read_text().splitlines():
+        key, separator, _ = line.partition("=")
+        if separator and not key.startswith("#"):
+            monkeypatch.delenv(key, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
     main._limiter.reset()
     yield
     main._limiter.reset()
