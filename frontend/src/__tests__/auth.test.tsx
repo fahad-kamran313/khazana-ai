@@ -66,10 +66,10 @@ describe('sign-in page', () => {
 describe('signing out', () => {
   it('starts a new chat session and drops the old messages', () => {
     const before = getSessionId();
-    useAppStore.getState().appendChatMessage('PK001', { id: '1', role: 'user', content: 'private', sources: [], analyses: [], timestamp: '' });
+    useAppStore.getState().appendChatMessage({ id: '1', role: 'user', content: 'private', sources: [], analyses: [], timestamp: '' });
     resetSession();
     useAppStore.getState().clearUserData();
     expect(getSessionId()).not.toBe(before);
-    expect(useAppStore.getState().chatByKey).toEqual({});
+    expect(useAppStore.getState().chatMessages).toEqual([]);
   });
 });

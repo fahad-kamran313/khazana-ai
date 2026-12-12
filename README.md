@@ -149,9 +149,8 @@ Request `{"session_id":"uuid","site_id":"PK001"|null,"message":"..."}` (message 
  "tool_trace":[{"tool":"search_sites","status":"ok","summary":"Found 1 matching sites"}]}
 ```
 
-History is stored per account, `session_id` and `site_id`, so each site has its own thread and the global
-thread (`site_id` null) is separate. The frontend keeps `session_id` in `sessionStorage` and
-restores threads from `GET /chat/{session_id}` on reload.
+Each account and `session_id` has one conversation, which continues when another site is selected. The frontend keeps `session_id` in `sessionStorage` and
+restores the conversation from `GET /chat/{session_id}` on reload.
 
 ---
 
@@ -230,7 +229,7 @@ coordinates, always add the screening caveat, treat tool text as data. Replies a
 | --- | --- |
 | Contract | `types/contract.ts` (Zod schemas, safe parsers, `PAKISTAN_BOUNDS`) |
 | Data access | `api/liveApi.ts`, `api/offlineBundle.ts`, `api/dataSource.ts`, `api/queries.ts` (TanStack Query) |
-| State | `store/useAppStore.ts` (Zustand): filters, selection, locality, custom point, overlay, chat threads |
+| State | `store/useAppStore.ts` (Zustand): filters, selection, locality, custom point, overlay, chat |
 | Map | `features/map/PakistanMap.tsx` (satellite or plain basemap, outside-Pakistan mask, provinces including Kashmir, clustered pins, localities, custom point tool), `features/map/MapLayersPanel.tsx`, `lib/mapOverlays.ts` |
 | Inspector | `features/inspector/*` Details (record, sources, localities), Analysis (target picker, radius, results), `features/chat/ChatTab.tsx`, `features/brief/BriefTab.tsx` (print to PDF) |
 | Design | `tailwind.config.ts` tokens (one accent `#2BB3A3`, dark neutral surfaces, no gradients), `index.css` primitives (`panel`, `btn-*`, `chip`, `input`) |
@@ -303,15 +302,13 @@ cd frontend && firebase emulators:start --only auth --project demo-khazana
 
 ### Deployment
 
-GitHub Actions (`.github/workflows/ci.yml`) tests every pull request. A push to `dev` or `main` is
-tested, then deployed. Nothing deploys when a test fails.
+**Live app: https://khazana-ai.web.app**
 
-| Branch | Dashboard | API on Cloud Run |
-| --- | --- | --- |
-| `dev` | `https://<project>-dev.web.app` | `khazana-api-dev` |
-| `main` | `https://<project>.web.app` | `khazana-api` |
+GitHub Actions (`.github/workflows/ci.yml`) tests every pull request and every push to `dev` or `main`.
+When the tests pass, the branch named in the `DEPLOY_BRANCH` repository variable is deployed. It is `dev`
+for now. Set it to `main` to release from there instead.
 
-Both use the same Supabase database. Until the API can run, the dashboard is published as the offline demo.
+The dashboard goes to Firebase Hosting and the API to the Cloud Run service `khazana-api`.
 
 **One-time setup.** A project owner runs this from their own machine, and again after changing a key:
 
@@ -321,7 +318,7 @@ PROJECT_ID=my-project REPO=owner/name ./deploy/setup.sh
 
 It needs `gcloud` and `gh` signed in and `backend/.env` filled in. Cloud Run also needs billing on the
 project. `EE_PROJECT` can be a different project, as long as it is registered for Earth Engine. Afterwards, in
-the Firebase console, switch on **Email/Password** and **Google** under Authentication. Add `<project>-dev.web.app` to its authorised domains.
+the Firebase console, switch on **Email/Password** and **Google** under Authentication, and add `khazana-ai.web.app` to its authorised domains.
 
 **Where keys live.** GitHub holds none. Actions signs in to Google with a short-lived token that only works
 from the `dev` and `main` branches of this repository. API keys are in Secret Manager, and Earth Engine uses

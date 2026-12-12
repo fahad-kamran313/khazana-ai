@@ -456,7 +456,7 @@ def test_chat_tool_call_budget_is_enforced(make_db, client, bind_provider, monke
     assert results[2][1]["code"] == "TOOL_LIMIT_REACHED"
 
 
-def test_chat_history_is_scoped_per_session_and_site_and_readable(make_db, client, bind_provider):
+def test_chat_is_one_conversation_per_session_across_sites(make_db, client, bind_provider):
     db = make_db(sites=[SITE_REKO_DIQ, SITE_SWAT])
     api = client(db)
     provider = bind_provider(
@@ -478,9 +478,13 @@ def test_chat_history_is_scoped_per_session_and_site_and_readable(make_db, clien
         {"role": "user", "content": "And what province?"},
     ]
 
-    # Same session, different site: separate thread
+    # Same session, different site: the conversation continues with the new site as context
     assert chat(api, "A", "PK010", "Tell me about Swat").status_code == 200
-    assert provider.calls[2]["messages"] == [{"role": "user", "content": "Tell me about Swat"}]
+    assert [m["content"] for m in provider.calls[2]["messages"]] == [
+        "What commodity is here?", "First reply about Reko Diq.",
+        "And what province?", "Second reply using prior context.", "Tell me about Swat",
+    ]
+    assert "Swat Emerald Area" in provider.calls[2]["system_prompt"]
 
     # Different session: nothing shared
     assert chat(api, "B", None, "Hello").status_code == 200

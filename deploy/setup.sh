@@ -7,7 +7,7 @@
 # 1. Lets GitHub Actions on the dev and main branches of REPO sign in to Google without a key.
 # 2. With billing on: creates the image registry and stores the keys from backend/.env in Secret Manager.
 # 3. Saves the non-secret settings as GitHub Actions variables.
-# 4. Adds Firebase, with a web app and a Hosting site for dev.
+# 4. Adds Firebase, with a web app and the Hosting site SITE (default khazana-ai).
 #
 # EE_PROJECT in backend/.env may name a different project. It must be registered for Earth Engine.
 source "$(dirname "$0")/common.sh"
@@ -62,6 +62,8 @@ variable GCP_REGION "$REGION"
 variable GCP_WORKLOAD_IDENTITY_PROVIDER "$POOL/providers/github"
 variable GCP_DEPLOYER "$DEPLOYER_SA"
 variable EE_PROJECT "$EE_PROJECT"
+variable HOSTING_SITE "$SITE"
+variable DEPLOY_BRANCH "${DEPLOY_BRANCH:-dev}"
 for key in SUPABASE_URL SUPABASE_OVERLAY_BUCKET LLM_PROVIDER GEMINI_MODEL GEMINI_THINKING_LEVEL ANTHROPIC_MODEL; do
   variable "$key" "$(value "$key")"
 done
@@ -70,9 +72,7 @@ echo "== Firebase"
 fb() { firebase "$@" --project "$PROJECT_ID" --non-interactive; }
 fb apps:list WEB >/dev/null 2>&1 || firebase projects:addfirebase "$PROJECT_ID" --non-interactive
 fb apps:list WEB --json | grep -q '"appId"' || fb apps:create WEB "Khazana AI"
-for site in "$PROJECT_ID" "$PROJECT_ID-dev"; do
-  fb hosting:sites:get "$site" >/dev/null 2>&1 || fb hosting:sites:create "$site"
-done
+fb hosting:sites:get "$SITE" >/dev/null 2>&1 || fb hosting:sites:create "$SITE"
 
 if ! billing_enabled; then
   echo "== Billing is off, so the API cannot run on Cloud Run yet."
@@ -97,4 +97,4 @@ if [ -z "$(value SUPABASE_URL)" ] || [ -z "$(value SUPABASE_SECRET_KEY)" ]; then
   exit 0
 fi
 variable CLOUD_RUN_READY true
-echo "Done. Push to dev to deploy."
+echo "Done. Push to ${DEPLOY_BRANCH:-dev} to deploy."

@@ -4,7 +4,7 @@ import { circleRing, ringBounds, type LngLatBounds } from '../lib/coordinates';
 import { buildBoundaries, buildMapOverlays, pickAnalyses, type AnalysisTarget } from '../lib/mapOverlays';
 import { getSessionId } from '../lib/session';
 import { useAllAnalyses, useAnalysis, useChat, useChatHistory, useHealth, useSite, useSiteAnalyses, useSiteLocalities, useSites } from '../api/queries';
-import { threadKeyFor, useAppStore } from '../store/useAppStore';
+import { useAppStore } from '../store/useAppStore';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { MapSearchEngine } from '../components/ui/MapSearchEngine';
@@ -196,15 +196,14 @@ export function App() {
   };
 
   const handleSendChat = (message: string) => {
-    const threadKey = threadKeyFor(selectedSite?.id);
     const now = new Date().toISOString();
-    appendChatMessage(threadKey, { id: `user-${Date.now()}`, role: 'user', content: message, sources: [], analyses: [], timestamp: now });
+    appendChatMessage({ id: `user-${Date.now()}`, role: 'user', content: message, sources: [], analyses: [], timestamp: now });
 
     sendChatMutation.mutate(
       { session_id: sessionId, site_id: selectedSite?.id ?? null, message },
       {
         onSuccess: (response) => {
-          appendChatMessage(threadKey, {
+          appendChatMessage({
             id: `assistant-${Date.now()}`,
             role: 'assistant',
             content: response.reply,

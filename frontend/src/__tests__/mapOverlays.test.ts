@@ -63,3 +63,14 @@ describe('layer state', () => {
     expect(useAppStore.getState().visibleLayers).toEqual(['ndvi', 'terrain']);
   });
 });
+
+describe('chat conversation', () => {
+  it('stays visible when the assistant selects another site, and keeps stored history first', () => {
+    useAppStore.setState({ chatMessages: [], chatHydrated: false, selectedSiteId: null });
+    const { appendChatMessage, hydrateChat, selectSite } = useAppStore.getState();
+    appendChatMessage({ id: '2', role: 'user', content: 'Show Reko Diq', sources: [], analyses: [], timestamp: '' });
+    selectSite('PK001');
+    hydrateChat([{ id: '1', site_id: 'PK010', role: 'user', content: 'Earlier', created_at: null }]);
+    expect(useAppStore.getState().chatMessages.map((m) => m.content)).toEqual(['Earlier', 'Show Reko Diq']);
+  });
+});

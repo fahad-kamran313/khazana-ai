@@ -28,12 +28,6 @@ export interface MapPoint {
   lon: number;
 }
 
-export const GLOBAL_THREAD_KEY = '__global__';
-
-export function threadKeyFor(siteId: string | null | undefined): string {
-  return siteId ?? GLOBAL_THREAD_KEY;
-}
-
 interface AppState {
   dataMode: DataMode;
   searchQuery: string;
@@ -58,7 +52,8 @@ interface AppState {
   showLabels: boolean;
   analysisCacheBySite: Record<string, AnalysisResult[]>;
 
-  chatByKey: Record<string, ChatMessageEntry[]>;
+  /** One conversation. It continues when the user or the assistant selects another site. */
+  chatMessages: ChatMessageEntry[];
   chatHydrated: boolean;
   mapResetToken: number;
   mapFocusToken: number;
@@ -88,7 +83,8 @@ interface AppState {
   upsertSiteAnalysis: (siteId: string, analysis: AnalysisResult) => void;
   setSiteAnalyses: (siteId: string, analyses: AnalysisResult[]) => void;
 
-  appendChatMessage: (threadKey: string, entry: ChatMessageEntry) => void;
+  appendChatMessage: (entry: ChatMessageEntry) => void;
+  startNewChat: () => void;
   hydrateChat: (messages: ChatHistoryMessage[]) => void;
   /** Removes one account's chat and results when it signs out. */
   clearUserData: () => void;
@@ -117,7 +113,7 @@ export const useAppStore = create<AppState>((set) => ({
   showLabels: true,
   analysisCacheBySite: {},
 
-  chatByKey: {},
+  chatMessages: [],
   chatHydrated: false,
   mapResetToken: 0,
   mapFocusToken: 0,
@@ -224,33 +220,25 @@ export const useAppStore = create<AppState>((set) => ({
   setSiteAnalyses: (siteId, analyses) =>
     set((state) => ({ analysisCacheBySite: { ...state.analysisCacheBySite, [siteId]: analyses } })),
 
-  appendChatMessage: (threadKey, entry) =>
-    set((state) => ({
-      chatByKey: { ...state.chatByKey, [threadKey]: [...(state.chatByKey[threadKey] ?? []), entry] },
-    })),
+  appendChatMessage: (entry) => set((state) => ({ chatMessages: [...state.chatMessages, entry] })),
+
+  startNewChat: () => set({ chatMessages: [], chatHydrated: true }),
 
   clearUserData: () =>
-    set({ chatByKey: {}, chatHydrated: false, analysisCacheBySite: {}, activeOverlay: null, selectedSiteId: null, selectedLocalityId: null, unmappedPoint: null, activeTab: 'details' }),
+    set({ chatMessages: [], chatHydrated: false, analysisCacheBySite: {}, activeOverlay: null, selectedSiteId: null, selectedLocalityId: null, unmappedPoint: null, activeTab: 'details' }),
 
   hydrateChat: (messages) =>
     set((state) => {
-      if (state.chatHydrated) return { chatHydrated: true };
-      const chatByKey: Record<string, ChatMessageEntry[]> = {};
-      for (const msg of messages) {
-        const key = threadKeyFor(msg.site_id);
-        (chatByKey[key] ??= []).push({
-          id: `history-${msg.id}`,
-          role: msg.role,
-          content: msg.content,
-          sources: [],
-          analyses: [],
-          timestamp: msg.created_at ?? new Date().toISOString(),
-        });
-      }
-      // Messages sent during this page load win over stored history for the same thread.
-      for (const [key, entries] of Object.entries(state.chatByKey)) {
-        chatByKey[key] = [...(chatByKey[key] ?? []), ...entries];
-      }
-      return { chatByKey, chatHydrated: true };
+      if (state.chatHydrated) return {};
+      const stored: ChatMessageEntry[] = messages.map((msg) => ({
+        id: `history-${msg.id}`,
+        role: msg.role,
+        content: msg.content,
+        sources: [],
+        analyses: [],
+        timestamp: msg.created_at ?? new Date().toISOString(),
+      }));
+      // Messages sent while the history was loading come after it.
+      return { chatMessages: [...stored, ...state.chatMessages], chatHydrated: true };
     }),
 }));

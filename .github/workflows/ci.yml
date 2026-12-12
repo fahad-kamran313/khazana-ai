@@ -1,8 +1,7 @@
 name: CI/CD
 
-# Every pull request is tested. A push to dev or main is tested and then deployed:
-#   dev  -> https://<project>-dev.web.app
-#   main -> https://<project>.web.app
+# Every pull request and every push to dev or main is tested. The branch named in the DEPLOY_BRANCH
+# repository variable is then deployed to Cloud Run and Firebase Hosting.
 on:
   pull_request:
   push:
@@ -71,7 +70,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      PUSH: ${{ github.event_name != 'pull_request' && vars.CLOUD_RUN_READY == 'true' }}
+      PUSH: ${{ github.event_name != 'pull_request' && github.ref_name == vars.DEPLOY_BRANCH && vars.CLOUD_RUN_READY == 'true' }}
       IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/khazana/api:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -96,18 +95,18 @@ jobs:
           docker push "$IMAGE"
 
   deploy:
-    name: Deploy ${{ github.ref_name }}
+    name: Deploy
     needs: [backend, frontend, image]
-    if: github.event_name != 'pull_request' && vars.GCP_PROJECT_ID != ''
+    if: github.event_name != 'pull_request' && github.ref_name == vars.DEPLOY_BRANCH
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
     env:
-      ENVIRONMENT: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION }}
+      SITE: ${{ vars.HOSTING_SITE }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

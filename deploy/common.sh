@@ -1,18 +1,13 @@
-# Shared by the deploy scripts. ENVIRONMENT is "dev" (default) or "production".
+# Shared by the deploy scripts.
 set -euo pipefail
 
 : "${PROJECT_ID:?Set PROJECT_ID to your Google Cloud project id}"
-ENVIRONMENT="${ENVIRONMENT:-dev}"
 REGION="${REGION:-asia-south1}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-case "$ENVIRONMENT" in
-  dev) SUFFIX="-dev" ;;
-  production) SUFFIX="" ;;
-  *) echo "ENVIRONMENT must be dev or production"; exit 1 ;;
-esac
-SERVICE="khazana-api$SUFFIX"
-SITE="$PROJECT_ID$SUFFIX"
+SERVICE="khazana-api"
+# Firebase Hosting site, which is also the address: https://$SITE.web.app
+SITE="${SITE:-khazana-ai}"
 REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/khazana"
 RUNTIME_SA="khazana-api@$PROJECT_ID.iam.gserviceaccount.com"
 DEPLOYER_SA="github-deployer@$PROJECT_ID.iam.gserviceaccount.com"

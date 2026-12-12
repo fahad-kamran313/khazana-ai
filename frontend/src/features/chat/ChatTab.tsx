@@ -2,11 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ExternalLink, Loader2, Send } from 'lucide-react';
 import { ApiError, type AnalysisResult, type Site } from '../../types/contract';
 import { ANALYSIS_TYPE_META, sanitizeExternalUrl } from '../../lib/formatters';
-import { threadKeyFor, useAppStore, type ChatMessageEntry } from '../../store/useAppStore';
+import { resetSession } from '../../lib/session';
+import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../../components/ui/Button';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
-
-const EMPTY_MESSAGES: ChatMessageEntry[] = [];
 
 interface ChatTabProps {
   site: Site | null;
@@ -31,8 +30,8 @@ export function ChatTab({ site, isSending, error, onSendMessage, onActivateOverl
   const [draft, setDraft] = useState('');
   const dataMode = useAppStore((s) => s.dataMode);
   const setDataMode = useAppStore((s) => s.setDataMode);
-  const threadKey = threadKeyFor(site?.id);
-  const messages = useAppStore((s) => s.chatByKey[threadKey] ?? EMPTY_MESSAGES);
+  const messages = useAppStore((s) => s.chatMessages);
+  const startNewChat = useAppStore((s) => s.startNewChat);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   const isOffline = dataMode === 'offline';
@@ -59,7 +58,22 @@ export function ChatTab({ site, isSending, error, onSendMessage, onActivateOverl
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-line px-4 py-2 text-xs">
         <span className="font-medium text-ink-900">AI geologist</span>
-        <span className="text-ink-500">{site ? site.name : 'All sites'}</span>
+        <span className="flex min-w-0 items-center gap-3 text-ink-500">
+          <span className="truncate">{site ? site.name : 'All sites'}</span>
+          {messages.length > 0 && !isOffline ? (
+            <button
+              type="button"
+              disabled={isSending}
+              onClick={() => {
+                resetSession();
+                startNewChat();
+              }}
+              className="shrink-0 font-medium text-brand-text hover:underline disabled:opacity-50"
+            >
+              New chat
+            </button>
+          ) : null}
+        </span>
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-xs">
