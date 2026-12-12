@@ -1,103 +1,35 @@
 import { z } from 'zod';
 
 /**
- * Integration Agreement Version 4 (frozen 8 Dec 2026) — Single Source of Truth.
+ * API contract shared with the FastAPI backend (backend/main.py).
  *
- * Rules enforced here:
- * - Never invent field names, endpoints, or response shapes.
- * - Every optional field uses `.nullish()` and stays `null` (never baking "N/A" into the schema).
- * - Always parse with `safeParse` via `normalizeSite` / `parseSitesSafely` so bad rows never crash.
+ * Rules:
+ * - Optional fields use `.nullish()` and normalise to `null`, never to placeholder text.
+ * - Lists are parsed row by row with `safeParse` so one bad record never breaks the UI.
  */
 
-export const SCREENING_DISCLAIMER =
-  'Screening Information Only — Not a Resource Estimate' as const;
+export const SCREENING_DISCLAIMER = 'Screening information only. Not a resource estimate.' as const;
 
-export const ALLOWED_COMMODITY_GROUPS = [
-  'metal',
-  'industrial',
-  'energy',
-  'gemstone',
-] as const;
+export const ALLOWED_COMMODITY_GROUPS = ['metal', 'industrial', 'energy', 'gemstone'] as const;
 export type KnownCommodityGroup = (typeof ALLOWED_COMMODITY_GROUPS)[number];
 
 export const ALLOWED_COMMODITIES = [
-  'copper_gold',
-  'iron',
-  'chromite',
-  'lead_zinc',
-  'rare_earth',
-  'antimony',
-  'tungsten',
-  'tin',
-  'uranium',
-  'sulphur',
-  'salt',
-  'gypsum',
-  'limestone',
-  'barite',
-  'phosphate',
-  'magnesite',
-  'granite',
-  'marble',
-  'coal',
-  'emerald',
-  'ruby',
-  'aquamarine',
-  'peridot',
-  'other',
+  'copper_gold', 'iron', 'chromite', 'lead_zinc', 'rare_earth', 'antimony', 'tungsten', 'tin',
+  'uranium', 'sulphur', 'salt', 'gypsum', 'limestone', 'barite', 'phosphate', 'magnesite',
+  'granite', 'marble', 'coal', 'emerald', 'ruby', 'aquamarine', 'peridot', 'other',
 ] as const;
 export type AllowedCommodity = (typeof ALLOWED_COMMODITIES)[number];
 
-export const COMMODITY_GROUP_MAP: Record<KnownCommodityGroup, readonly AllowedCommodity[]> = {
-  metal: [
-    'copper_gold',
-    'iron',
-    'chromite',
-    'lead_zinc',
-    'rare_earth',
-    'antimony',
-    'tungsten',
-    'tin',
-  ],
-  industrial: [
-    'sulphur',
-    'salt',
-    'gypsum',
-    'limestone',
-    'barite',
-    'phosphate',
-    'magnesite',
-    'granite',
-    'marble',
-  ],
-  energy: ['coal', 'uranium'],
-  gemstone: ['emerald', 'ruby', 'aquamarine', 'peridot'],
-};
-
 export const ALLOWED_PROVINCES = [
-  'Balochistan',
-  'Punjab',
-  'Sindh',
-  'Khyber Pakhtunkhwa',
-  'Gilgit-Baltistan',
-  'Azad Kashmir',
+  'Balochistan', 'Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Gilgit-Baltistan', 'Azad Kashmir',
 ] as const;
 export type AllowedProvince = (typeof ALLOWED_PROVINCES)[number];
 
-export const ALLOWED_STATUSES = [
-  'producing',
-  'development',
-  'exploration',
-  'occurrence',
-] as const;
+export const ALLOWED_STATUSES = ['producing', 'development', 'exploration', 'occurrence'] as const;
 export type SiteStatus = (typeof ALLOWED_STATUSES)[number];
 
 export const ALLOWED_ANALYSIS_TYPES = [
-  'iron_oxide',
-  'clay_alteration',
-  'terrain',
-  'ndvi',
-  'regional_anomaly',
+  'iron_oxide', 'clay_alteration', 'terrain', 'ndvi', 'regional_anomaly',
 ] as const;
 export type AnalysisType = (typeof ALLOWED_ANALYSIS_TYPES)[number];
 
@@ -105,12 +37,12 @@ export const ALLOWED_RADII_KM = [5, 10, 25] as const;
 export type RadiusKm = (typeof ALLOWED_RADII_KM)[number];
 export const DEFAULT_RADIUS_KM: RadiusKm = 10;
 
+/** Pakistan bounding box used by both the backend validator and the map click handler. */
+export const PAKISTAN_BOUNDS = { minLat: 23, maxLat: 38, minLon: 60, maxLon: 78 } as const;
+
 export const API_ERROR_CODES = [
-  'SITE_NOT_FOUND',
-  'INVALID_INPUT',
-  'ANALYSIS_FAILED',
-  'LLM_UNAVAILABLE',
-  'INTERNAL_ERROR',
+  'SITE_NOT_FOUND', 'INVALID_INPUT', 'ANALYSIS_FAILED', 'LLM_UNAVAILABLE', 'INTERNAL_ERROR',
+  'RATE_LIMITED', 'UNAUTHENTICATED',
 ] as const;
 export type ContractErrorCode = (typeof API_ERROR_CODES)[number];
 export type ApiErrorCode = ContractErrorCode | 'TIMEOUT' | 'NETWORK_ERROR' | 'INVALID_RESPONSE';
@@ -123,21 +55,24 @@ function cleanNullableString(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/**
- * Raw Site schema — optional fields are `.nullish()` and never defaulted to "N/A".
- */
+const latSchema = z.number().finite().min(PAKISTAN_BOUNDS.minLat).max(PAKISTAN_BOUNDS.maxLat);
+const lonSchema = z.number().finite().min(PAKISTAN_BOUNDS.minLon).max(PAKISTAN_BOUNDS.maxLon);
+
+// ---------------------------------------------------------------------------------------
+// Sites
+// ---------------------------------------------------------------------------------------
+
 export const SiteSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   commodity: z.string().min(1),
-  // Any non-empty string accepted so unknown commodity_group values fall back safely in UI styling
   commodity_group: z.string().min(1),
   deposit_type: optionalText,
   status: optionalText,
   province: z.string().min(1),
   district: optionalText,
-  lat: z.number().finite().min(20).max(40).nullish(),
-  lon: z.number().finite().min(58).max(80).nullish(),
+  lat: latSchema.nullish(),
+  lon: lonSchema.nullish(),
   location_precision: z.enum(['exact', 'area']).nullish(),
   tier: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullish(),
   verified: z.boolean().nullish(),
@@ -149,11 +84,6 @@ export const SiteSchema = z.object({
 });
 export type RawSite = z.infer<typeof SiteSchema>;
 
-/**
- * Normalized Site returned to the UI:
- * - Required Contract v4 fields have safe defaults per Section 1.3 (tier=3, verified=false, location_precision="area", analyses_available=false).
- * - Optional fields are explicitly `string | null` (never undefined, never "N/A").
- */
 export interface Site {
   id: string;
   name: string;
@@ -201,14 +131,49 @@ export function normalizeSite(raw: unknown): Site | null {
   };
 }
 
-export function hasSiteCoordinates(site: Site): site is Site & { lat: number; lon: number } {
+export function hasSiteCoordinates<T extends { lat: number | null; lon: number | null }>(
+  site: T,
+): site is T & { lat: number; lon: number } {
   return (
-    typeof site.lat === 'number' &&
-    Number.isFinite(site.lat) &&
-    typeof site.lon === 'number' &&
-    Number.isFinite(site.lon)
+    typeof site.lat === 'number' && Number.isFinite(site.lat) &&
+    typeof site.lon === 'number' && Number.isFinite(site.lon)
   );
 }
+
+// ---------------------------------------------------------------------------------------
+// Localities (sub-sites with their own coordinates)
+// ---------------------------------------------------------------------------------------
+
+export const LocalitySchema = z.object({
+  id: z.string().min(1),
+  site_id: z.string().min(1),
+  name: optionalText.transform((v) => cleanNullableString(v) ?? 'Unnamed locality'),
+  massif: optionalText.transform(cleanNullableString),
+  locality_type: optionalText.transform(cleanNullableString),
+  lat: latSchema.nullish().transform((v) => v ?? null),
+  lon: lonSchema.nullish().transform((v) => v ?? null),
+  location_precision: z.enum(['exact', 'area']).nullish().transform((v) => v ?? 'area'),
+  geological_summary: optionalText.transform(cleanNullableString),
+  source_name: optionalText.transform(cleanNullableString),
+  source_url: optionalText.transform(cleanNullableString),
+  confidence: optionalText.transform(cleanNullableString),
+  limitations: optionalText.transform(cleanNullableString),
+});
+export type Locality = z.infer<typeof LocalitySchema>;
+
+export function parseLocalitiesSafely(raw: unknown): Locality[] {
+  if (!Array.isArray(raw)) return [];
+  const items: Locality[] = [];
+  for (const row of raw) {
+    const parsed = LocalitySchema.safeParse(row);
+    if (parsed.success) items.push(parsed.data);
+  }
+  return items;
+}
+
+// ---------------------------------------------------------------------------------------
+// Analyses
+// ---------------------------------------------------------------------------------------
 
 export const OverlayBoundsSchema = z.object({
   south: z.number().finite(),
@@ -235,14 +200,12 @@ export type AnalysisOverlay = z.infer<typeof OverlaySchema>;
 export const AnalysisResultSchema = z.object({
   analysis_id: z.string().min(1),
   site_id: optionalText.transform(cleanNullableString),
+  locality_id: optionalText.transform(cleanNullableString),
   lat: z.number().finite(),
   lon: z.number().finite(),
   analysis_type: z.enum(ALLOWED_ANALYSIS_TYPES),
   radius_km: z.number().finite(),
-  numbers: z
-    .record(z.string(), z.number().finite().nullable())
-    .nullish()
-    .transform((v) => v ?? {}),
+  numbers: z.record(z.string(), z.number().finite().nullable()).nullish().transform((v) => v ?? {}),
   overlay: OverlaySchema.nullish().transform((v) => v ?? null),
   explanation: optionalText.transform(cleanNullableString),
   cached: z.boolean().nullish().transform((v) => v ?? false),
@@ -252,6 +215,7 @@ export type AnalysisResult = z.infer<typeof AnalysisResultSchema>;
 
 export interface SiteAnalysisRequest {
   site_id: string;
+  locality_id?: string | null;
   lat: null;
   lon: null;
   analysis_type: AnalysisType;
@@ -268,6 +232,10 @@ export interface PointAnalysisRequest {
 
 export type AnalysisRequest = SiteAnalysisRequest | PointAnalysisRequest;
 
+// ---------------------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------------------
+
 export const ChatSourceSchema = z.object({
   source_name: z.string().min(1),
   source_url: optionalText.transform(cleanNullableString),
@@ -282,9 +250,12 @@ export const ChatRequestSchema = z.object({
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
 export const MapActionSchema = z.object({
-  type: z.enum(['focus_site', 'filter_sites', 'reset_view']),
+  type: z.enum(['focus_site', 'focus_point', 'filter_sites', 'show_layers', 'reset_view']),
   site_id: optionalText.transform(cleanNullableString),
   analysis_type: z.enum(ALLOWED_ANALYSIS_TYPES).nullish().transform((v) => v ?? null),
+  layers: z.array(z.enum(ALLOWED_ANALYSIS_TYPES)).nullish().transform((v) => v ?? null),
+  lat: z.number().finite().nullish().transform((v) => v ?? null),
+  lon: z.number().finite().nullish().transform((v) => v ?? null),
   province: optionalText.transform(cleanNullableString),
   commodity_group: optionalText.transform(cleanNullableString),
   commodity: optionalText.transform(cleanNullableString),
@@ -298,56 +269,51 @@ export const ToolTraceEntrySchema = z.object({
 });
 export type ToolTraceEntry = z.infer<typeof ToolTraceEntrySchema>;
 
+function parseList<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).nullish().transform((items) => {
+    const valid: T[] = [];
+    for (const item of items ?? []) {
+      const parsed = schema.safeParse(item);
+      if (parsed.success) valid.push(parsed.data);
+    }
+    return valid;
+  });
+}
+
 export const ChatResponseSchema = z.object({
   session_id: z.string().min(1),
   reply: z.string(),
-  sources: z
-    .array(ChatSourceSchema)
-    .nullish()
-    .transform((v) => v ?? []),
-  analyses: z
-    .array(z.unknown())
-    .nullish()
-    .transform((items) => {
-      if (!items) return [];
-      const valid: AnalysisResult[] = [];
-      for (const item of items) {
-        const parsed = AnalysisResultSchema.safeParse(item);
-        if (parsed.success) valid.push(parsed.data);
-      }
-      return valid;
-    }),
-  map_actions: z
-    .array(z.unknown())
-    .nullish()
-    .transform((items) => {
-      if (!items) return [];
-      const valid: MapAction[] = [];
-      for (const item of items) {
-        const parsed = MapActionSchema.safeParse(item);
-        if (parsed.success) valid.push(parsed.data);
-      }
-      return valid;
-    }),
-  tool_trace: z
-    .array(z.unknown())
-    .nullish()
-    .transform((items) => {
-      if (!items) return [];
-      const valid: ToolTraceEntry[] = [];
-      for (const item of items) {
-        const parsed = ToolTraceEntrySchema.safeParse(item);
-        if (parsed.success) valid.push(parsed.data);
-      }
-      return valid;
-    }),
-  // Optional: displayed only if the backend returns it; never hardcoded.
+  sources: parseList(ChatSourceSchema),
+  analyses: parseList(AnalysisResultSchema),
+  map_actions: parseList(MapActionSchema),
+  tool_trace: parseList(ToolTraceEntrySchema),
+  /** Shown only when the backend reports it; never hardcoded in the UI. */
   model: optionalText.transform(cleanNullableString),
 });
 export type ChatResponse = z.infer<typeof ChatResponseSchema>;
 
+export const ChatHistoryMessageSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  site_id: optionalText.transform(cleanNullableString),
+  role: z.enum(['user', 'assistant']),
+  content: z.string(),
+  created_at: optionalText.transform(cleanNullableString),
+});
+export type ChatHistoryMessage = z.infer<typeof ChatHistoryMessageSchema>;
+
+export const ChatHistoryResponseSchema = z.object({
+  session_id: z.string().min(1),
+  messages: parseList(ChatHistoryMessageSchema),
+});
+export type ChatHistoryResponse = z.infer<typeof ChatHistoryResponseSchema>;
+
+// ---------------------------------------------------------------------------------------
+// Health and errors
+// ---------------------------------------------------------------------------------------
+
 export const HealthResponseSchema = z.object({
   status: z.string(),
+  checks: z.record(z.string(), z.string()).nullish().transform((v) => v ?? {}),
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 
@@ -375,34 +341,25 @@ export interface SafeParseListResult<T> {
 }
 
 export function parseSitesSafely(raw: unknown): SafeParseListResult<Site> {
-  const list = Array.isArray(raw) ? raw : null;
-  if (!list) return { items: [], skippedCount: 0 };
-
+  if (!Array.isArray(raw)) return { items: [], skippedCount: 0 };
   const items: Site[] = [];
   let skippedCount = 0;
-  for (const row of list) {
+  for (const row of raw) {
     const normalized = normalizeSite(row);
-    if (normalized) {
-      items.push(normalized);
-    } else {
-      skippedCount += 1;
-    }
+    if (normalized) items.push(normalized);
+    else skippedCount += 1;
   }
   return { items, skippedCount };
 }
 
 export function parseAnalysesSafely(raw: unknown): SafeParseListResult<AnalysisResult> {
   if (!Array.isArray(raw)) return { items: [], skippedCount: 0 };
-
   const items: AnalysisResult[] = [];
   let skippedCount = 0;
   for (const row of raw) {
     const parsed = AnalysisResultSchema.safeParse(row);
-    if (parsed.success) {
-      items.push(parsed.data);
-    } else {
-      skippedCount += 1;
-    }
+    if (parsed.success) items.push(parsed.data);
+    else skippedCount += 1;
   }
   return { items, skippedCount };
 }

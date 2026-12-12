@@ -44,3 +44,30 @@ export function formatRawCoordinates(lat: number, lon: number): string {
 export function isWithinPakistanBounds(lat: number, lon: number): boolean {
   return lat >= 23 && lat <= 38 && lon >= 60 && lon <= 78;
 }
+
+export type LngLatBounds = [[number, number], [number, number]];
+
+const EARTH_RADIUS_KM = 6371.0088;
+
+/** Closed ring of `[lon, lat]` points on a geodesic circle, matching the Earth Engine buffer. */
+export function circleRing(center: { lat: number; lon: number }, radiusKm: number, steps = 96): MapLibreLngLat[] {
+  const rad = Math.PI / 180;
+  const d = radiusKm / EARTH_RADIUS_KM;
+  const lat1 = center.lat * rad;
+  const lon1 = center.lon * rad;
+  const ring: MapLibreLngLat[] = [];
+  for (let i = 0; i < steps; i += 1) {
+    const bearing = (i / steps) * 2 * Math.PI;
+    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(bearing));
+    const lon2 = lon1 + Math.atan2(Math.sin(bearing) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+    ring.push([lon2 / rad, lat2 / rad]);
+  }
+  ring.push(ring[0]!);
+  return ring;
+}
+
+export function ringBounds(points: MapLibreLngLat[]): LngLatBounds {
+  const lons = points.map((p) => p[0]);
+  const lats = points.map((p) => p[1]);
+  return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+}

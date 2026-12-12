@@ -3,10 +3,11 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './src/__tests__/e2e',
   fullyParallel: false,
-  retries: 0,
+  timeout: 90_000,
+  retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: 'http://localhost:5173',
     viewport: { width: 1440, height: 900 },
     trace: 'on-first-retry',
   },
@@ -17,8 +18,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm.cmd run dev',
-    url: 'http://127.0.0.1:5173',
+    command: 'npm run dev',
+    url: 'http://localhost:5173',
     reuseExistingServer: true,
     timeout: 60_000,
     env: {

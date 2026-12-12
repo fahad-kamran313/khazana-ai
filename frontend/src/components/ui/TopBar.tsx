@@ -1,107 +1,72 @@
-import { Download, SlidersHorizontal, Wifi, WifiOff } from 'lucide-react';
+import { FileText, SlidersHorizontal } from 'lucide-react';
 import type { HealthStatus } from '../../api/dataSource';
+import { AccountMenu } from '../../features/auth/AccountMenu';
 import { HealthIndicator } from '../../features/health/HealthIndicator';
 import { useAppStore } from '../../store/useAppStore';
+import { Button } from './Button';
 import { KhazanaLogo } from './KhazanaLogo';
 
 interface TopBarProps {
   health: HealthStatus | undefined;
   filteredCount: number;
+  totalCount: number;
   isFilterOpen: boolean;
   onToggleFilterPopup: () => void;
   onExportBrief: () => void;
 }
 
-export function TopBar({
-  health,
-  filteredCount,
-  isFilterOpen,
-  onToggleFilterPopup,
-  onExportBrief,
-}: TopBarProps) {
+export function TopBar({ health, filteredCount, totalCount, isFilterOpen, onToggleFilterPopup, onExportBrief }: TopBarProps) {
   const dataMode = useAppStore((s) => s.dataMode);
   const setDataMode = useAppStore((s) => s.setDataMode);
   const selectedSiteId = useAppStore((s) => s.selectedSiteId);
-  const selectedCommodityGroups = useAppStore((s) => s.selectedCommodityGroups);
-  const selectedCommodities = useAppStore((s) => s.selectedCommodities);
-  const selectedProvince = useAppStore((s) => s.selectedProvince);
-  const selectedTiers = useAppStore((s) => s.selectedTiers);
-
-  const activeFiltersCount =
-    selectedCommodityGroups.length +
-    selectedCommodities.length +
-    (selectedProvince !== null ? 1 : 0) +
-    (selectedTiers.length > 0 ? 1 : 0);
 
   return (
-    <header className="no-print khazana-glass relative z-30 mx-3 mt-3 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl px-4">
-      {/* Left Wing: Minimized Personalize / Filter Pop-Up Trigger ONLY (uncluttered!) */}
-      <div className="flex items-center justify-start">
-        <button
-          type="button"
+    <header className="relative z-20 flex h-14 items-center justify-between border-b border-line bg-surface px-4">
+      <div className="flex items-center gap-4">
+        <KhazanaLogo />
+        <Button
+          variant={isFilterOpen ? 'primary' : 'secondary'}
           onClick={onToggleFilterPopup}
           aria-expanded={isFilterOpen}
           data-testid="filter-popup-trigger"
-          className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-all ${
-            isFilterOpen
-              ? 'border-[#5DC075]/60 bg-[#3E9B56]/30 text-white shadow-[0_0_16px_rgba(67,154,84,0.35)]'
-              : 'border-white/15 bg-white/[0.06] text-zinc-100 hover:border-[#48A85A]/50 hover:bg-white/[0.1]'
-          }`}
+          icon={<SlidersHorizontal className="h-3.5 w-3.5" />}
         >
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[#5DC075]" />
-          <span>Filters &amp; Layers</span>
-          <span
-            data-testid="filter-match-count"
-            className="rounded-full bg-[#3E9B56]/35 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200 tabular-nums"
-          >
-            {activeFiltersCount > 0 ? `${activeFiltersCount} active` : `${filteredCount} sites`}
+          Filters
+          <span data-testid="filter-match-count" className="tabular-nums opacity-80">
+            {filteredCount}/{totalCount}
           </span>
-        </button>
+        </Button>
       </div>
 
-      {/* Center: Standalone Official Khazana.AI Emblem & Wordmark */}
-      <div className="flex items-center justify-center px-4" data-testid="centered-brand-logo">
-        <KhazanaLogo />
-      </div>
-
-      {/* Right Wing: Health Pill + Live/Offline Switch + Mineral-Emerald Export Brief CTA */}
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center gap-2">
         <HealthIndicator health={health} dataMode={dataMode} />
-
-        <button
-          type="button"
-          onClick={() => setDataMode(dataMode === 'offline' ? 'live' : 'offline')}
-          data-testid="offline-mode-toggle"
-          title={
-            dataMode === 'offline'
-              ? 'Running on local /demo-data/ bundle. Click to switch to live FastAPI.'
-              : 'Connected to live FastAPI mode. Click to switch to offline demo bundle.'
-          }
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:bg-white/[0.12]"
-        >
-          {dataMode === 'offline' ? (
-            <>
-              <Wifi className="h-3.5 w-3.5 text-[#5DC075]" />
-              <span className="hidden lg:inline">Use Live API</span>
-            </>
-          ) : (
-            <>
-              <WifiOff className="h-3.5 w-3.5 text-amber-400" />
-              <span className="hidden lg:inline">Use Offline</span>
-            </>
-          )}
-        </button>
-
-        <button
-          type="button"
+        <div className="inline-flex rounded-md border border-line bg-surface p-0.5 text-xs" role="group" aria-label="Data mode">
+          <button
+            type="button"
+            onClick={() => setDataMode('live')}
+            className={`rounded px-2.5 py-1 ${dataMode === 'live' ? 'bg-brand text-brand-fg' : 'text-ink-700 hover:bg-surface-muted'}`}
+          >
+            Live
+          </button>
+          <button
+            type="button"
+            onClick={() => setDataMode('offline')}
+            data-testid="offline-mode-toggle"
+            className={`rounded px-2.5 py-1 ${dataMode === 'offline' ? 'bg-brand text-brand-fg' : 'text-ink-700 hover:bg-surface-muted'}`}
+          >
+            Offline
+          </button>
+        </div>
+        <Button
+          variant="primary"
           onClick={onExportBrief}
           disabled={!selectedSiteId}
           data-testid="topbar-export-brief"
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#5DC075]/45 bg-gradient-to-b from-[#46A55B] to-[#2B783E] px-3.5 text-xs font-semibold text-white shadow-[0_4px_16px_rgba(67,154,84,0.4)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          icon={<FileText className="h-3.5 w-3.5" />}
         >
-          <Download className="h-3.5 w-3.5" />
-          <span>Export Brief</span>
-        </button>
+          Brief
+        </Button>
+        <AccountMenu />
       </div>
     </header>
   );

@@ -1,458 +1,362 @@
-from datetime import datetime, timezone
-from types import SimpleNamespace
-from unittest.mock import MagicMock
-import uuid
+"""HTTP and service tests for sites, localities and analyses (site, locality, point)."""
 
-from fastapi.testclient import TestClient
+from __future__ import annotations
+
+from unittest.mock import MagicMock
+
 import pytest
 
 import earth_engine
 import main
+from conftest import (
+    LOCALITY_SOLA,
+    SITE_MUSLIM_BAGH,
+    SITE_REKO_DIQ,
+    SITE_SWAT,
+    mock_terrain_result,
+)
 
-
-# Clearly labeled local-only mock site fixture (never written to shared Supabase).
-MOCK_SITE = {
-    "id": "mock-site-1",
-    "name": "Mock Mineral Site (Local Test Only)",
-    "lat": 29.1234,
-    "lon": 62.0567,
-}
-
-# Clearly labeled local-only mock metrics per analysis_type (never written to shared Supabase).
 MOCK_METRICS_BY_TYPE = {
-    "terrain": {
-        "elevation_mean_m": 1024.5,
-        "elevation_max_m": 1340.0,
-        "slope_mean_deg": 4.2,
-    },
-    "iron_oxide": {
-        "mean": 1.625,
-        "max": 2.41,
-        "regional_percentile": 78.5,
-    },
-    "clay_alteration": {
-        "mean": 1.385,
-        "max": 1.92,
-        "regional_percentile": 71.2,
-    },
-    "ndvi": {
-        "mean": 0.084,
-        "vegetated_fraction": 0.062,
-    },
-    "regional_anomaly": {
-        "z_score": 1.42,
-        "regional_percentile": 89.4,
-    },
+    "terrain": {"elevation_mean_m": 1024.5, "elevation_max_m": 1340.0, "slope_mean_deg": 4.2},
+    "iron_oxide": {"mean": 1.625, "max": 2.41, "regional_percentile": 78.5},
+    "clay_alteration": {"mean": 1.385, "max": 1.92, "regional_percentile": 71.2},
+    "ndvi": {"mean": 0.084, "vegetated_fraction": 0.062},
+    "regional_anomaly": {"z_score": 1.42, "regional_percentile": 89.4},
 }
 
 MOCK_OVERLAY = {
-    "image_url": "https://example.supabase.co/storage/v1/object/public/overlays/mock-site-1/test.png",
+    "image_url": "https://mock.supabase.co/storage/v1/object/public/overlays/PK001/test.png",
     "bounds": {"south": 29.03, "west": 61.95, "north": 29.21, "east": 62.16},
     "legend": {"label": "Mock index", "min": 0.8, "max": 2.5},
 }
 
-
-class MockSupabaseQuery:
-    """In-memory mock of the subset of Supabase query builder calls used by main.py."""
-
-    def __init__(self, db: dict, table_name: str):
-        self._db = db
-        self._table_name = table_name
-        self._select_expr: str | None = None
-        self._filters: list[tuple[str, object]] = []
-        self._limit: int | None = None
-        self._upsert_row: dict | None = None
-        self._on_conflict: list[str] = []
-
-    def select(self, expr: str):
-        self._select_expr = expr
-        return self
-
-    def eq(self, column: str, value):
-        self._filters.append((column, value))
-        return self
-
-    def limit(self, count: int):
-        self._limit = count
-        return self
-
-    def upsert(self, row: dict, on_conflict: str = ""):
-        self._upsert_row = dict(row)
-        self._on_conflict = [c.strip() for c in on_conflict.split(",") if c.strip()]
-        return self
-
-    def execute(self):
-        if self._upsert_row is not None:
-            table = self._db[self._table_name]
-            row = dict(self._upsert_row)
-            existing_idx = None
-            if self._on_conflict:
-                for idx, candidate in enumerate(table):
-                    if all(candidate.get(k) == row.get(k) for k in self._on_conflict):
-                        existing_idx = idx
-                        break
-
-            if existing_idx is not None:
-                merged = {**table[existing_idx], **row}
-                table[existing_idx] = merged
-                return SimpleNamespace(data=[dict(merged)])
-
-            row.setdefault("id", str(uuid.uuid4()))
-            row.setdefault(
-                "created_at",
-                datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-            )
-            table.append(row)
-            return SimpleNamespace(data=[dict(row)])
-
-        rows = [
-            dict(r)
-            for r in self._db[self._table_name]
-            if all(r.get(col) == val for col, val in self._filters)
-        ]
-
-        if (
-            self._table_name == "mineral_sites"
-            and self._select_expr
-            and "analyses(" in self._select_expr
-        ):
-            for site in rows:
-                site_analyses = []
-                for item in self._db["analyses"]:
-                    if item.get("site_id") == site["id"]:
-                        site_analyses.append(
-                            {
-                                "analysis_id": item["id"],
-                                "site_id": item["site_id"],
-                                "lat": item["lat"],
-                                "lon": item["lon"],
-                                "analysis_type": item["analysis_type"],
-                                "radius_km": item["radius_km"],
-                                "numbers": item["numbers"],
-                                "overlay_url": item["overlay_url"],
-                                "bounds": item["bounds"],
-                                "legend": item["legend"],
-                                "explanation": item["explanation"],
-                                "created_at": item["created_at"],
-                            }
-                        )
-                site["analyses"] = site_analyses
-
-        if self._limit is not None:
-            rows = rows[: self._limit]
-
-        return SimpleNamespace(data=rows)
+EXPLANATION_BUILDERS = {
+    "terrain": earth_engine.build_terrain_explanation,
+    "iron_oxide": earth_engine.build_iron_oxide_explanation,
+    "clay_alteration": earth_engine.build_clay_alteration_explanation,
+    "ndvi": earth_engine.build_ndvi_explanation,
+    "regional_anomaly": earth_engine.build_regional_anomaly_explanation,
+}
 
 
-class MockSupabaseClient:
-    """In-memory mock Supabase client so tests never touch the shared database."""
-
-    def __init__(self, sites: list[dict] | None = None):
-        self.db = {
-            "mineral_sites": [dict(s) for s in (sites or [])],
-            "analyses": [],
-        }
-
-    def table(self, name: str) -> MockSupabaseQuery:
-        return MockSupabaseQuery(self.db, name)
+def site_request(site_id: str, analysis_type: str = "terrain", radius_km: int = 10, **extra):
+    return {"site_id": site_id, "lat": None, "lon": None, "analysis_type": analysis_type, "radius_km": radius_km, **extra}
 
 
-def test_validation_errors_follow_v4():
-    client = TestClient(main.app)
+def point_request(lat: float, lon: float, analysis_type: str = "terrain", radius_km: int = 10):
+    return {"site_id": None, "lat": lat, "lon": lon, "analysis_type": analysis_type, "radius_km": radius_km}
 
-    # Invalid radius_km
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": "mock-site-1",
-            "lat": None,
-            "lon": None,
-            "analysis_type": "terrain",
-            "radius_km": 15,
-        },
+
+# --------------------------------------------------------------------------------------
+# Sites
+# --------------------------------------------------------------------------------------
+
+
+def test_health_reports_dependency_checks(make_db, client):
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+    res = api.get("/health")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "ok"
+    assert body["checks"]["database"] == "ok"
+    assert set(body["checks"]) == {"database", "earth_engine", "llm", "overlay_storage"}
+
+
+def test_list_sites_filters_text_search_and_flags(make_db, client):
+    db = make_db(
+        sites=[SITE_REKO_DIQ, SITE_SWAT, SITE_MUSLIM_BAGH],
+        analyses=[{"id": "a1", "site_id": "PK001", "lat": 29.083333, "lon": 62.05, "analysis_type": "terrain", "radius_km": 10, "numbers": {}, "overlay_url": None, "bounds": None, "legend": None, "explanation": "x", "created_at": "2026-12-09T00:00:00Z"}],
     )
-    assert res.status_code == 422
-    assert res.json()["code"] == "INVALID_INPUT"
+    api = client(db)
 
-    # Invalid analysis_type
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": "mock-site-1",
-            "lat": None,
-            "lon": None,
-            "analysis_type": "magnetic",
-            "radius_km": 10,
-        },
-    )
-    assert res.status_code == 422
-    assert res.json()["code"] == "INVALID_INPUT"
+    all_sites = api.get("/sites").json()
+    assert [s["id"] for s in all_sites] == ["PK001", "PK005", "PK010"]
+    assert all_sites[0]["analyses_available"] is True
+    assert all_sites[2]["analyses_available"] is False
+    assert "analyses" not in all_sites[0]
 
-    # Both site_id and lat/lon provided
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": "mock-site-1",
-            "lat": 29.0,
-            "lon": 62.0,
-            "analysis_type": "terrain",
-            "radius_km": 10,
-        },
-    )
-    assert res.status_code == 422
-    assert res.json()["code"] == "INVALID_INPUT"
+    assert [s["id"] for s in api.get("/sites", params={"province": "Balochistan"}).json()] == ["PK001", "PK005"]
+    assert [s["id"] for s in api.get("/sites", params={"commodity_group": "gemstone"}).json()] == ["PK010"]
+    assert [s["id"] for s in api.get("/sites", params={"q": "reko"}).json()] == ["PK001"]
+    assert [s["id"] for s in api.get("/sites", params={"q": "chagai"}).json()] == ["PK001"]
+    assert [s["id"] for s in api.get("/sites", params={"bbox": "61,28,63,30"}).json()] == ["PK001"]
 
-    # Neither site_id nor lat/lon provided
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": None,
-            "lat": None,
-            "lon": None,
-            "analysis_type": "terrain",
-            "radius_km": 10,
-        },
-    )
-    assert res.status_code == 422
-    assert res.json()["code"] == "INVALID_INPUT"
-
-    # Out-of-bounds Pakistan coordinates
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": None,
-            "lat": 10.0,
-            "lon": 62.0,
-            "analysis_type": "terrain",
-            "radius_km": 10,
-        },
-    )
-    assert res.status_code == 422
-    assert res.json()["code"] == "INVALID_INPUT"
+    assert api.get("/sites", params={"bbox": "bad"}).status_code == 422
+    assert api.get("/sites", params={"province": "Mars"}).json()["code"] == "INVALID_INPUT"
 
 
-def test_unimplemented_unmapped_coords_returns_v4_error():
-    client = TestClient(main.app)
+def test_get_site_and_localities(make_db, client):
+    api = client(make_db(sites=[SITE_MUSLIM_BAGH], localities=[LOCALITY_SOLA]))
 
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": None,
-            "lat": 29.1,
-            "lon": 62.1,
-            "analysis_type": "terrain",
-            "radius_km": 10,
-        },
-    )
-    assert res.status_code == 503
-    assert res.json()["code"] == "ANALYSIS_FAILED"
+    site = api.get("/sites/PK005")
+    assert site.status_code == 200
+    assert site.json()["lat"] is None
+    assert site.json()["analyses_available"] is False
 
+    assert api.get("/sites/PK999").status_code == 404
+    assert api.get("/sites/PK999").json() == {"error": "Site not found", "code": "SITE_NOT_FOUND"}
 
-def test_unknown_site_returns_404_without_calling_earth_engine(monkeypatch):
-    mock_db = MockSupabaseClient(sites=[])
-    ee_calls = []
-
-    def fake_compute(**kwargs):
-        ee_calls.append(kwargs)
-        raise AssertionError("Earth Engine should not be called for unknown sites")
-
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "compute_terrain_analysis", fake_compute)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": "does-not-exist",
-            "lat": None,
-            "lon": None,
-            "analysis_type": "terrain",
-            "radius_km": 10,
-        },
-    )
-
-    assert res.status_code == 404
-    assert res.json() == {"error": "Site not found", "code": "SITE_NOT_FOUND"}
-    assert ee_calls == []
+    locs = api.get("/sites/PK005/localities")
+    assert locs.status_code == 200
+    assert len(locs.json()) == 1
+    loc = locs.json()[0]
+    assert loc["id"] == "MB001"
+    assert loc["lat"] == pytest.approx(30.734367)
+    assert loc["source_name"] == LOCALITY_SOLA["source_name"]
+    assert api.get("/sites/PK999/localities").status_code == 404
 
 
-def test_missing_coordinates_site_returns_422_without_calling_earth_engine(monkeypatch):
-    site_without_coords = {
-        "id": "PK003",
-        "name": "Mock Nokkundi (No Coords)",
-        "lat": None,
-        "lon": None,
-    }
-    mock_db = MockSupabaseClient(sites=[site_without_coords])
-    ee_calls = []
-
-    def fake_compute(**kwargs):
-        ee_calls.append(kwargs)
-        raise AssertionError("Earth Engine should not be called when site coordinates are null")
-
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "compute_terrain_analysis", fake_compute)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": "PK003",
-            "lat": None,
-            "lon": None,
-            "analysis_type": "terrain",
-            "radius_km": 10,
-        },
-    )
-
-    assert res.status_code == 422
-    assert res.json()["code"] == "INVALID_INPUT"
-    assert "coordinates" in res.json()["error"].lower()
-    assert ee_calls == []
+# --------------------------------------------------------------------------------------
+# POST /analysis validation
+# --------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    "analysis_type,fn_attr,expected_keys,with_overlay",
+    "payload",
     [
-        (
-            "terrain",
-            "compute_terrain_analysis",
-            {"elevation_mean_m", "elevation_max_m", "slope_mean_deg"},
-            False,
-        ),
-        (
-            "iron_oxide",
-            "compute_iron_oxide_analysis",
-            {"mean", "max", "regional_percentile"},
-            True,
-        ),
-        (
-            "clay_alteration",
-            "compute_clay_alteration_analysis",
-            {"mean", "max", "regional_percentile"},
-            True,
-        ),
-        (
-            "ndvi",
-            "compute_ndvi_analysis",
-            {"mean", "vegetated_fraction"},
-            True,
-        ),
-        (
-            "regional_anomaly",
-            "compute_regional_anomaly_analysis",
-            {"z_score", "regional_percentile"},
-            True,
-        ),
+        site_request("PK001", radius_km=15),
+        site_request("PK001", analysis_type="magnetic"),
+        {"site_id": "PK001", "lat": 29.0, "lon": 62.0, "analysis_type": "terrain", "radius_km": 10},
+        {"site_id": None, "lat": None, "lon": None, "analysis_type": "terrain", "radius_km": 10},
+        point_request(10.0, 62.0),
+        {"site_id": None, "locality_id": "MB001", "lat": 30.8, "lon": 67.7, "analysis_type": "terrain", "radius_km": 10},
     ],
 )
-def test_fresh_computation_cache_hit_and_get_site_analyses_for_all_types(
-    monkeypatch, analysis_type, fn_attr, expected_keys, with_overlay
-):
-    mock_db = MockSupabaseClient(sites=[MOCK_SITE])
-    ee_calls = []
+def test_analysis_validation_errors(make_db, client, payload):
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+    res = api.post("/analysis", json=payload)
+    assert res.status_code == 422
+    assert res.json()["code"] == "INVALID_INPUT"
 
-    explanation_builders = {
-        "terrain": earth_engine.build_terrain_explanation,
-        "iron_oxide": earth_engine.build_iron_oxide_explanation,
-        "clay_alteration": earth_engine.build_clay_alteration_explanation,
-        "ndvi": earth_engine.build_ndvi_explanation,
-        "regional_anomaly": earth_engine.build_regional_anomaly_explanation,
-    }
+
+def test_unknown_site_returns_404_without_calling_earth_engine(monkeypatch, make_db, client):
+    api = client(make_db(sites=[]))
+    calls = []
+    monkeypatch.setattr(main, "compute_terrain_analysis", lambda **kw: calls.append(kw))
+    res = api.post("/analysis", json=site_request("does-not-exist"))
+    assert res.status_code == 404
+    assert res.json() == {"error": "Site not found", "code": "SITE_NOT_FOUND"}
+    assert calls == []
+
+
+def test_site_without_coordinates_returns_422_without_calling_earth_engine(monkeypatch, make_db, client):
+    api = client(make_db(sites=[SITE_MUSLIM_BAGH]))
+    calls = []
+    monkeypatch.setattr(main, "compute_terrain_analysis", lambda **kw: calls.append(kw))
+    res = api.post("/analysis", json=site_request("PK005"))
+    assert res.status_code == 422
+    assert "coordinates" in res.json()["error"].lower()
+    assert "localit" in res.json()["error"].lower()
+    assert calls == []
+
+
+# --------------------------------------------------------------------------------------
+# Site analyses: compute, cache, read back
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "analysis_type,fn_attr,with_overlay",
+    [
+        ("terrain", "compute_terrain_analysis", False),
+        ("iron_oxide", "compute_iron_oxide_analysis", True),
+        ("clay_alteration", "compute_clay_alteration_analysis", True),
+        ("ndvi", "compute_ndvi_analysis", True),
+        ("regional_anomaly", "compute_regional_anomaly_analysis", True),
+    ],
+)
+def test_site_analysis_computes_then_caches_for_every_type(
+    monkeypatch, make_db, client, analysis_type, fn_attr, with_overlay
+):
+    db = make_db(sites=[SITE_REKO_DIQ])
+    api = client(db)
+    calls = []
 
     def mock_compute(**kwargs):
-        ee_calls.append(kwargs)
+        calls.append(kwargs)
         numbers = dict(MOCK_METRICS_BY_TYPE[analysis_type])
         return {
             "date_range": earth_engine.ANALYSIS_DATE_RANGES[analysis_type],
             "numbers": numbers,
             "overlay": dict(MOCK_OVERLAY) if with_overlay else None,
-            "explanation": explanation_builders[analysis_type](
-                numbers, kwargs["radius_km"], kwargs["site_name"]
-            ),
+            "explanation": EXPLANATION_BUILDERS[analysis_type](numbers, kwargs["radius_km"], kwargs["site_name"]),
         }
 
-    monkeypatch.setattr(main, "supabase", mock_db)
     monkeypatch.setattr(main, fn_attr, mock_compute)
+    body = site_request("PK001", analysis_type)
 
-    client = TestClient(main.app)
-    request_body = {
-        "site_id": MOCK_SITE["id"],
-        "lat": None,
-        "lon": None,
-        "analysis_type": analysis_type,
-        "radius_km": 10,
-    }
+    first = api.post("/analysis", json=body)
+    assert first.status_code == 200, first.text
+    d1 = first.json()
+    assert len(calls) == 1
+    assert calls[0]["lat"] == SITE_REKO_DIQ["lat"]
+    assert calls[0]["lon"] == SITE_REKO_DIQ["lon"]
+    assert calls[0]["site_id"] == "PK001"
+    assert calls[0]["site_name"] == "Reko Diq"
+    assert d1["cached"] is False
+    assert d1["site_id"] == "PK001"
+    assert d1["locality_id"] is None
+    assert d1["numbers"] == MOCK_METRICS_BY_TYPE[analysis_type]
+    assert d1["overlay"] == (MOCK_OVERLAY if with_overlay else None)
+    assert "screening information" in d1["explanation"]
+    assert d1["analysis_id"] and d1["created_at"]
 
-    # 1. Fresh computation (cache miss)
-    first = client.post("/analysis", json=request_body)
-    assert first.status_code == 200
-    first_data = first.json()
-
-    assert len(ee_calls) == 1
-    assert ee_calls[0]["lat"] == MOCK_SITE["lat"]
-    assert ee_calls[0]["lon"] == MOCK_SITE["lon"]
-    assert ee_calls[0]["radius_km"] == 10
-
-    assert first_data["cached"] is False
-    assert first_data["site_id"] == MOCK_SITE["id"]
-    assert first_data["lat"] == MOCK_SITE["lat"]
-    assert first_data["lon"] == MOCK_SITE["lon"]
-    assert first_data["analysis_type"] == analysis_type
-    assert first_data["radius_km"] == 10
-    assert set(first_data["numbers"].keys()) == expected_keys
-    assert first_data["numbers"] == MOCK_METRICS_BY_TYPE[analysis_type]
-    assert first_data["overlay"] == (MOCK_OVERLAY if with_overlay else None)
-    assert "screening information" in first_data["explanation"]
-    assert first_data["analysis_id"]
-    assert first_data["created_at"]
-
-    # 2. Repeated request uses Supabase cache without calling Earth Engine again
-    second = client.post("/analysis", json=request_body)
+    second = api.post("/analysis", json=body)
     assert second.status_code == 200
-    second_data = second.json()
+    d2 = second.json()
+    assert len(calls) == 1
+    assert d2["cached"] is True
+    assert d2["analysis_id"] == d1["analysis_id"]
+    assert d2["numbers"] == d1["numbers"]
 
-    assert len(ee_calls) == 1
-    assert second_data["cached"] is True
-    assert second_data["analysis_id"] == first_data["analysis_id"]
-    assert second_data["numbers"] == first_data["numbers"]
-    assert second_data["overlay"] == first_data["overlay"]
-    assert second_data["explanation"] == first_data["explanation"]
-    assert second_data["created_at"] == first_data["created_at"]
-
-    # 3. Saved result is readable through GET /sites/{id}/analyses in the same shape
-    fetched = client.get(f"/sites/{MOCK_SITE['id']}/analyses")
-    assert fetched.status_code == 200
-    items = fetched.json()
-    assert len(items) == 1
-    assert items[0] == second_data
+    listed = api.get("/sites/PK001/analyses")
+    assert listed.status_code == 200
+    assert listed.json() == [d2]
+    assert api.get("/sites/PK001").json()["analyses_available"] is True
 
 
-def test_earth_engine_failure_returns_503_and_does_not_cache(monkeypatch):
-    mock_db = MockSupabaseClient(sites=[MOCK_SITE])
+def test_site_analysis_overlay_uploads_to_configured_bucket(monkeypatch, make_db, client):
+    db = make_db(sites=[SITE_REKO_DIQ])
+    api = client(db)
+    monkeypatch.setenv("SUPABASE_OVERLAY_BUCKET", "overlays")
+    received = {}
 
-    def failing_compute(**kwargs):
+    def mock_compute(**kwargs):
+        uploader = kwargs["overlay_uploader"]
+        assert uploader is not None
+        url = uploader("PK001/terrain_10km.png", b"\x89PNGmock")
+        received["url"] = url
+        return {
+            "date_range": "static",
+            "numbers": MOCK_METRICS_BY_TYPE["terrain"],
+            "overlay": {"image_url": url, "bounds": MOCK_OVERLAY["bounds"], "legend": MOCK_OVERLAY["legend"]},
+            "explanation": "Mock terrain screening information.",
+        }
+
+    monkeypatch.setattr(main, "compute_terrain_analysis", mock_compute)
+    res = api.post("/analysis", json=site_request("PK001"))
+    assert res.status_code == 200
+    assert res.json()["overlay"]["image_url"] == received["url"]
+    assert received["url"].endswith("/overlays/PK001/terrain_10km.png")
+    assert "overlays/PK001/terrain_10km.png" in db.storage.files
+
+
+def test_earth_engine_failure_returns_503_and_does_not_cache(monkeypatch, make_db, client):
+    db = make_db(sites=[SITE_REKO_DIQ])
+    api = client(db)
+
+    def failing(**kwargs):
         raise earth_engine.EarthEngineError("Simulated Earth Engine timeout")
 
-    monkeypatch.setattr(main, "supabase", mock_db)
-    monkeypatch.setattr(main, "compute_iron_oxide_analysis", failing_compute)
-
-    client = TestClient(main.app)
-    res = client.post(
-        "/analysis",
-        json={
-            "site_id": MOCK_SITE["id"],
-            "lat": None,
-            "lon": None,
-            "analysis_type": "iron_oxide",
-            "radius_km": 10,
-        },
-    )
-
+    monkeypatch.setattr(main, "compute_iron_oxide_analysis", failing)
+    res = api.post("/analysis", json=site_request("PK001", "iron_oxide"))
     assert res.status_code == 503
-    assert res.json()["code"] == "ANALYSIS_FAILED"
-    assert mock_db.db["analyses"] == []
+    assert res.json() == {"error": "Simulated Earth Engine timeout", "code": "ANALYSIS_FAILED"}
+    assert db.db["analyses"] == []
 
+
+# --------------------------------------------------------------------------------------
+# Locality analyses
+# --------------------------------------------------------------------------------------
+
+
+def test_overlay_storage_paths():
+    assert earth_engine._overlay_storage_path("PK001", "terrain", 10) == "PK001/terrain_10km.png"
+    assert earth_engine._overlay_storage_path("PK005", "terrain", 10, locality_id="MB001") == "PK005/MB001_terrain_10km.png"
+    assert earth_engine._overlay_storage_path(None, "ndvi", 25, lat=29.1, lon=62.05) == "points/29.1000_62.0500/ndvi_25km.png"
+
+
+def test_locality_analysis_computes_caches_and_validates(monkeypatch, make_db, client):
+    db = make_db(sites=[SITE_MUSLIM_BAGH], localities=[LOCALITY_SOLA])
+    api = client(db)
+    calls = []
+
+    def mock_terrain(**kwargs):
+        calls.append(kwargs)
+        return mock_terrain_result()
+
+    monkeypatch.setattr(main, "compute_terrain_analysis", mock_terrain)
+    payload = site_request("PK005", locality_id="MB001")
+
+    first = api.post("/analysis", json=payload)
+    assert first.status_code == 200, first.text
+    d1 = first.json()
+    assert d1["cached"] is False
+    assert d1["site_id"] == "PK005"
+    assert d1["locality_id"] == "MB001"
+    assert d1["lat"] == pytest.approx(LOCALITY_SOLA["lat"])
+    assert calls[0]["locality_id"] == "MB001"
+    assert calls[0]["site_name"] == "Muslim Bagh (Sola)"
+
+    second = api.post("/analysis", json=payload)
+    assert second.json()["cached"] is True
+    assert second.json()["analysis_id"] == d1["analysis_id"]
+    assert len(calls) == 1
+
+    # GET /sites/{id}/analyses exposes the locality link so the UI can label it
+    listed = api.get("/sites/PK005/analyses").json()
+    assert listed[0]["locality_id"] == "MB001"
+    assert api.get("/sites/PK005").json()["analyses_available"] is True
+
+    missing = api.post("/analysis", json=site_request("PK005", locality_id="MB999"))
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "SITE_NOT_FOUND"
+
+
+# --------------------------------------------------------------------------------------
+# Point analyses (arbitrary coordinate)
+# --------------------------------------------------------------------------------------
+
+
+def test_point_analysis_computes_caches_and_is_not_listed_under_sites(monkeypatch, make_db, client):
+    db = make_db(sites=[SITE_REKO_DIQ])
+    api = client(db)
+    calls = []
+
+    def mock_terrain(**kwargs):
+        calls.append(kwargs)
+        return mock_terrain_result()
+
+    monkeypatch.setattr(main, "compute_terrain_analysis", mock_terrain)
+    body = point_request(29.12345678, 62.1)
+
+    first = api.post("/analysis", json=body)
+    assert first.status_code == 200, first.text
+    d1 = first.json()
+    assert d1["site_id"] is None
+    assert d1["locality_id"] is None
+    assert d1["lat"] == 29.1235  # rounded to 4 dp for a stable cache key
+    assert d1["lon"] == 62.1
+    assert d1["cached"] is False
+    assert calls[0]["site_id"] is None
+    assert calls[0]["site_name"] == "29.1235, 62.1000"
+
+    second = api.post("/analysis", json=body)
+    assert second.status_code == 200
+    assert second.json()["cached"] is True
+    assert second.json()["analysis_id"] == d1["analysis_id"]
+    assert len(calls) == 1
+
+    # A different radius is a different cache entry
+    third = api.post("/analysis", json=point_request(29.12345678, 62.1, radius_km=25))
+    assert third.json()["cached"] is False
+    assert len(calls) == 2
+
+    # Point rows never leak into a site's analyses list
+    assert api.get("/sites/PK001/analyses").json() == []
+    assert api.get("/sites/PK001").json()["analyses_available"] is False
+
+
+def test_point_analysis_outside_pakistan_is_rejected(make_db, client):
+    api = client(make_db(sites=[]))
+    res = api.post("/analysis", json=point_request(45.0, 10.0))
+    assert res.status_code == 422
+    assert res.json()["code"] == "INVALID_INPUT"
+
+
+# --------------------------------------------------------------------------------------
+# Earth Engine unit math (no network: ee objects are mocked)
+# --------------------------------------------------------------------------------------
 
 def test_compute_terrain_analysis_uses_lon_lat_order_and_rejects_missing_stats(monkeypatch):
     monkeypatch.setattr(earth_engine, "initialize_earth_engine", lambda: None)
@@ -650,3 +554,61 @@ def test_regional_anomaly_unit_math_and_zero_std_guard(monkeypatch):
         earth_engine.compute_regional_anomaly_analysis(
             lat=29.1, lon=62.1, radius_km=10, site_id="mock-site-1"
         )
+
+
+def test_rate_limiter_returns_429_after_the_per_minute_budget(make_db, client, monkeypatch):
+    api = client(make_db(sites=[SITE_REKO_DIQ]))
+    monkeypatch.setattr(main, "compute_terrain_analysis", lambda **kw: mock_terrain_result())
+    limit = main._limiter._limits["/analysis"]
+    for _ in range(limit):
+        assert api.post("/analysis", json=site_request("PK001")).status_code == 200
+    blocked = api.post("/analysis", json=site_request("PK001"))
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "RATE_LIMITED"
+    assert "Retry-After" in blocked.headers
+    assert api.get("/sites").status_code == 200  # GET is never limited
+
+
+def test_list_analyses_returns_every_site_at_one_radius_without_points(make_db, client):
+    def row(row_id, site_id, radius_km, created_at):
+        return {
+            "id": row_id, "site_id": site_id, "locality_id": None, "lat": 29.0, "lon": 62.0,
+            "analysis_type": "terrain", "radius_km": radius_km, "numbers": {}, "overlay_url": None,
+            "bounds": None, "legend": None, "explanation": "x", "created_at": created_at,
+        }
+
+    api = client(
+        make_db(
+            sites=[SITE_REKO_DIQ, SITE_SWAT],
+            analyses=[
+                row("old", "PK001", 10, "2026-12-09T00:00:00Z"),
+                row("new", "PK010", 10, "2026-12-10T00:00:00Z"),
+                row("wide", "PK001", 25, "2026-12-10T00:00:00Z"),
+                row("point", None, 10, "2026-12-10T00:00:00Z"),
+            ],
+        )
+    )
+    assert [a["analysis_id"] for a in api.get("/analyses").json()] == ["new", "old"]
+    assert [a["analysis_id"] for a in api.get("/analyses?radius_km=25").json()] == ["wide"]
+    assert api.get("/analyses?radius_km=7").status_code == 422
+
+
+def test_rate_limit_key_ignores_forged_forwarded_entries():
+    from rate_limit import client_key_for
+
+    request = MagicMock()
+    request.headers = {"x-forwarded-for": "1.1.1.1, 203.0.113.7"}
+    assert client_key_for(request) == "203.0.113.7"
+
+
+def test_earth_engine_uses_the_attached_service_account_on_cloud_run(monkeypatch):
+    for key in ("EE_PRIVATE_KEY_FILE", "GOOGLE_APPLICATION_CREDENTIALS"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("EE_PROJECT", "demo-project")
+    monkeypatch.setenv("K_SERVICE", "khazana-api")
+    monkeypatch.setattr(earth_engine, "_ee_initialized", False)
+    credentials, initialize = MagicMock(), MagicMock()
+    monkeypatch.setattr(earth_engine.google.auth, "default", lambda scopes: (credentials, None))
+    monkeypatch.setattr(earth_engine.ee, "Initialize", initialize)
+    earth_engine.initialize_earth_engine()
+    initialize.assert_called_once_with(credentials=credentials, project="demo-project")

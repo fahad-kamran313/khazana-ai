@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { SCREENING_DISCLAIMER, type Site } from '../types/contract';
 import { AnalysisTab } from '../features/inspector/AnalysisTab';
@@ -34,8 +34,13 @@ const tier3WithAnalysisSite: Site = {
   analyses_available: true,
 };
 
-describe('Contract v4 Analysis & Chat rules', () => {
-  it('hides Run button when analyses_available is false even on Tier 1', () => {
+describe('Analysis and chat rules', () => {
+  beforeEach(() => {
+    useAppStore.setState({ dataMode: 'live', selectedLocalityId: null, radiusKm: 10 });
+  });
+
+  it('offline mode hides the Run button when no pre-computed analyses exist, even on Tier 1', () => {
+    useAppStore.setState({ dataMode: 'offline' });
     render(
       <AnalysisTab
         site={tier1NoAnalysisSite}
@@ -56,7 +61,62 @@ describe('Contract v4 Analysis & Chat rules', () => {
     expect(screen.getByTestId('screening-disclaimer')).toHaveTextContent(SCREENING_DISCLAIMER);
   });
 
-  it('shows Run button when analyses_available is true even on Tier 3 with default 10 km radius', () => {
+  it('live mode shows the Run button for any site with coordinates, even without cached analyses', () => {
+    render(
+      <AnalysisTab
+        site={tier1NoAnalysisSite}
+        unmappedPoint={null}
+        cachedAnalyses={[]}
+        activeResult={null}
+        isLoadingCached={false}
+        isRunning={false}
+        error={null}
+        onRunAnalysis={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('run-analysis-button')).toBeEnabled();
+    expect(screen.queryByTestId('analysis-unavailable-notice')).not.toBeInTheDocument();
+  });
+
+  it('live mode hides the Run button for a site without coordinates until a locality is chosen', () => {
+    const { rerender } = render(
+      <AnalysisTab
+        site={{ ...tier1NoAnalysisSite, lat: null, lon: null }}
+        unmappedPoint={null}
+        localities={[
+          { id: 'L1', site_id: tier1NoAnalysisSite.id, name: 'Sola', massif: null, locality_type: null, lat: 30.7, lon: 67.8, location_precision: 'area', geological_summary: null, source_name: null, source_url: null, confidence: null, limitations: null },
+        ]}
+        cachedAnalyses={[]}
+        activeResult={null}
+        isLoadingCached={false}
+        isRunning={false}
+        error={null}
+        onRunAnalysis={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('run-analysis-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('analysis-target')).toBeInTheDocument();
+
+    useAppStore.setState({ selectedLocalityId: 'L1' });
+    rerender(
+      <AnalysisTab
+        site={{ ...tier1NoAnalysisSite, lat: null, lon: null }}
+        unmappedPoint={null}
+        localities={[
+          { id: 'L1', site_id: tier1NoAnalysisSite.id, name: 'Sola', massif: null, locality_type: null, lat: 30.7, lon: 67.8, location_precision: 'area', geological_summary: null, source_name: null, source_url: null, confidence: null, limitations: null },
+        ]}
+        cachedAnalyses={[]}
+        activeResult={null}
+        isLoadingCached={false}
+        isRunning={false}
+        error={null}
+        onRunAnalysis={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('run-analysis-button')).toBeEnabled();
+  });
+
+  it('shows the Run button with the default 10 km radius for a Tier 3 site with cached analyses', () => {
     render(
       <AnalysisTab
         site={tier3WithAnalysisSite}
@@ -78,7 +138,7 @@ describe('Contract v4 Analysis & Chat rules', () => {
     expect(screen.getByTestId('radius-25')).toBeInTheDocument();
   });
 
-  it('shows "AI Geologist requires a live connection" notice in Offline Demo Mode and never hardcodes a model name', () => {
+  it('shows the live-connection notice in offline mode and never hardcodes a model name', () => {
     useAppStore.setState({ dataMode: 'offline' });
     render(
       <ChatTab
@@ -91,7 +151,7 @@ describe('Contract v4 Analysis & Chat rules', () => {
     );
 
     expect(screen.getByTestId('offline-chat-notice')).toHaveTextContent(
-      /AI Geologist requires a live connection/i,
+      /AI geologist requires a live connection/i,
     );
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/claude|gemini|gpt-4/i);
